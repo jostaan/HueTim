@@ -7,6 +7,7 @@ import {
 import {
   COOLDOWN_429_MS,
   COOLDOWN_5XX_MS,
+  COOLDOWN_MODEL_UNAVAILABLE_MS,
   MAX_ATTEMPTS_PER_REQUEST,
   MAX_TOTAL_MS,
   RETRY,
@@ -29,6 +30,7 @@ export interface CandidateSpec {
 export type ClassifiedErrorKind =
   | 'key_invalid'
   | 'quota'
+  | 'model_unavailable'
   | 'transient'
   | 'request'
   | 'aborted';
@@ -196,6 +198,13 @@ export function classifyGeminiError(
     };
   }
 
+  if (upper.includes('NOT_FOUND') || status === 404 || /\b404\b/.test(upper)) {
+    return {
+      kind: 'model_unavailable',
+      message: `Model Gemini hiện không khả dụng trên key này (404), đang tự chuyển sang model khác: ${clean.slice(0, 140)}`,
+    };
+  }
+
   if (
     status === 500 ||
     status === 502 ||
@@ -212,13 +221,6 @@ export function classifyGeminiError(
     return {
       kind: 'transient',
       message: 'Máy chủ AI tạm thời quá tải hoặc gián đoạn kết nối.',
-    };
-  }
-
-  if (upper.includes('NOT_FOUND') || status === 404 || /\b404\b/.test(upper)) {
-    return {
-      kind: 'request',
-      message: `Lỗi cấu hình model Gemini (không tìm thấy model): ${clean.slice(0, 160)}`,
     };
   }
 
@@ -248,6 +250,7 @@ export interface TextStreamAttemptParams {
   systemInstruction: string;
   userPrompt: string;
   maxOutputTokens: number;
+  thinkingLevelOverride?: TextModelCandidate['thinkingLevel'];
   signal: AbortSignal;
 }
 
@@ -273,7 +276,7 @@ async function* defaultStreamCandidate(
 
   if (params.candidate.thinkingLevel) {
     config.thinkingConfig = {
-      thinkingLevel: params.candidate.thinkingLevel,
+      thinkingLevel: params.thinkingLevelOverride ?? params.candidate.thinkingLevel,
     };
   }
 
@@ -303,6 +306,7 @@ export interface ResilienceRunOptions {
   systemInstruction: string;
   userPrompt: string;
   maxOutputTokens: number;
+  thinkingLevelOverride?: TextModelCandidate['thinkingLevel'];
   signal: AbortSignal;
   onStartCandidate?: (candidate: CandidateSpec) => void;
   onChunk: (text: string) => void;
@@ -485,6 +489,7 @@ export async function runWithTextResilience(
           systemInstruction: options.systemInstruction,
           userPrompt: options.userPrompt,
           maxOutputTokens: options.maxOutputTokens,
+          thinkingLevelOverride: options.thinkingLevelOverride,
           signal: options.signal,
         });
 
@@ -583,6 +588,22 @@ export async function runWithTextResilience(
             candidate.keySlot === 'sys'
               ? 'Key hệ thống hết hạn mức (429)'
               : `Key số ${candidate.keySlot} hết hạn mức (429)`;
+          slotReasonMap.set(candidate.keySlot, label);
+          shouldMoveNextCandidate = true;
+          break;
+        }
+
+        if (classified.kind === 'model_unavailable') {
+          state.setCooldown(
+            candidate.cooldownId,
+            candidate.model,
+            COOLDOWN_MODEL_UNAVAILABLE_MS,
+            now()
+          );
+          const label =
+            candidate.keySlot === 'sys'
+              ? `Key hệ thống chưa hỗ trợ ${candidate.model} (404)`
+              : `Key số ${candidate.keySlot} chưa hỗ trợ ${candidate.model} (404)`;
           slotReasonMap.set(candidate.keySlot, label);
           shouldMoveNextCandidate = true;
           break;
@@ -933,6 +954,22 @@ export async function runWithTextJsonResilience(
             candidate.keySlot === 'sys'
               ? 'Key hệ thống hết hạn mức (429)'
               : `Key số ${candidate.keySlot} hết hạn mức (429)`;
+          slotReasonMap.set(candidate.keySlot, label);
+          shouldMoveNextCandidate = true;
+          break;
+        }
+
+        if (classified.kind === 'model_unavailable') {
+          state.setCooldown(
+            candidate.cooldownId,
+            candidate.model,
+            COOLDOWN_MODEL_UNAVAILABLE_MS,
+            now()
+          );
+          const label =
+            candidate.keySlot === 'sys'
+              ? `Key hệ thống chưa hỗ trợ ${candidate.model} (404)`
+              : `Key số ${candidate.keySlot} chưa hỗ trợ ${candidate.model} (404)`;
           slotReasonMap.set(candidate.keySlot, label);
           shouldMoveNextCandidate = true;
           break;

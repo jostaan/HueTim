@@ -112,7 +112,10 @@ test('POST /api/ideas/suggest falls back on 429 across models without repeating 
   await withIdeasTestServer(
     async ({ candidate }) => {
       attemptedModels.push(candidate.model);
-      if (candidate.model === 'gemini-4-hydrogen') {
+      if (
+        candidate.model === 'gemini-helium' ||
+        candidate.model === 'gemini-4-hydrogen'
+      ) {
         const err = new Error('RESOURCE_EXHAUSTED 429') as Error & { status: number };
         err.status = 429;
         throw err;
@@ -128,7 +131,11 @@ test('POST /api/ideas/suggest falls back on 429 across models without repeating 
       assert.equal(res.status, 200);
       const data = (await res.json()) as { model: string };
       assert.equal(data.model, 'gemini-3.8-flash');
-      assert.deepEqual(attemptedModels, ['gemini-4-hydrogen', 'gemini-3.8-flash']);
+      assert.deepEqual(attemptedModels, [
+        'gemini-helium',
+        'gemini-4-hydrogen',
+        'gemini-3.8-flash',
+      ]);
     }
   );
 });

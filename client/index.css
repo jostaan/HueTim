@@ -1,27 +1,63 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-page: #F4EEF9;
+  /* Warm Scout Editorial Palette — Light Mode (60% cream, 30% white/sage, 10% forest green & terracotta) */
+  --bg-page: #F7F5EE;
   --bg-card: #FFFFFF;
-  --color-primary: #622599;
-  --color-secondary: #0054A0;
-  --color-accent: #FCD116;
-  --color-ink: #1F1535;
-  --color-muted: #5A5A5A;
-  --color-border: #999999;
-  --color-success-bg: #2E7527;
-  --color-success-border: #3D8E33;
+  --bg-subtle: #EEF3EB;
+  --bg-nav: rgba(255, 255, 255, 0.94);
+  --color-hairline: #E0DACB;
+  --color-primary: #245C36;
+  --color-primary-hover: #1B4729;
+  --color-primary-soft: #E4EFE6;
+  --color-secondary: #8A5200;
+  --color-secondary-soft: #FDF3DF;
+  --color-accent: #E8B931;
+  --color-ink: #1B241E;
+  --color-muted: #4F5A52;
+  --color-border: #8E978E;
+  --color-success-bg: #245C36;
+  --color-success-border: #2F7546;
   --color-warning-bg: #DD7500;
   --color-warning-text: #8A5200;
-  --color-error-bg: #C42F1C;
-  --color-error-border: #E23D28;
-  --shadow-card: 0 2px 8px rgba(98, 37, 153, 0.12);
-  --poster-cta-bg: rgba(252, 209, 22, 0.88);
-  --poster-cta-border: #1F1535;
-  --poster-cta-text: #1F1535;
-  --header-h: 48px;
-  --tabbar-h: 56px;
+  --color-error-bg: #B42A1B;
+  --color-error-border: #C93A2B;
+  --color-skeleton: #E6E2D5;
+  --shadow-card: 0 2px 10px rgba(27, 36, 30, 0.06);
+  --shadow-sheet: 0 12px 36px rgba(27, 36, 30, 0.18);
+  --poster-cta-bg: rgba(232, 185, 49, 0.92);
+  --poster-cta-border: #1B241E;
+  --poster-cta-text: #1B241E;
+  --header-h: 52px;
+  --tabbar-h: 64px;
   --player-h: 0px;
+}
+
+.dark {
+  --bg-page: #121814;
+  --bg-card: #1A231D;
+  --bg-subtle: #222E26;
+  --bg-nav: rgba(26, 35, 29, 0.94);
+  --color-hairline: #2E3D33;
+  --color-primary: #3A8C55;
+  --color-primary-hover: #47A164;
+  --color-primary-soft: #213828;
+  --color-secondary: #E3A346;
+  --color-secondary-soft: #332713;
+  --color-accent: #E8B931;
+  --color-ink: #EEF2EE;
+  --color-muted: #ABB8AD;
+  --color-border: #4A5C4F;
+  --color-success-bg: #3A8C55;
+  --color-success-border: #4FA36B;
+  --color-warning-bg: #E3A346;
+  --color-warning-text: #F2BE6B;
+  --color-error-bg: #D94E3E;
+  --color-error-border: #E26557;
+  --color-skeleton: #28352C;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-sheet: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 
 html {
@@ -30,6 +66,7 @@ html {
   color: var(--color-ink);
   -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
+  letter-spacing: 0.005em;
 }
 
 body {
@@ -37,9 +74,10 @@ body {
   min-height: 100dvh;
   background-color: var(--bg-page);
   color: var(--color-ink);
-  line-height: 1.5;
+  line-height: 1.58;
   overflow-x: hidden;
   touch-action: manipulation;
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1), color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input,
@@ -55,33 +93,38 @@ a,
 }
 
 .font-article-title {
-  font-family: Georgia, "Noto Serif", serif;
+  font-family: "Newsreader", Georgia, "Noto Serif", serif;
+  text-wrap: balance;
 }
 
 .article-body {
-  line-height: 1.7;
+  line-height: 1.78;
+  letter-spacing: 0.006em;
 }
 
 .card-surface {
   background-color: var(--bg-card);
-  border-radius: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
   box-shadow: var(--shadow-card);
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .panel-surface {
   background-color: var(--bg-card);
+  border: 1px solid var(--color-hairline);
   border-radius: 16px;
   box-shadow: var(--shadow-card);
 }
 
 .scroll-region {
   overscroll-behavior: contain;
-  padding-bottom: calc(var(--tabbar-h) + var(--player-h) + env(safe-area-inset-bottom, 0px) + 16px);
+  padding-bottom: calc(var(--tabbar-h) + var(--player-h) + env(safe-area-inset-bottom, 0px) + 20px);
 }
 
 @media (min-width: 768px) {
   .scroll-region {
-    padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px) + 24px);
+    padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px) + 28px);
   }
 }
 

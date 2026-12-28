@@ -236,8 +236,8 @@ export default function IdeasPage({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-[22px] font-bold text-[#1F1535]">Kho ý tưởng</h1>
-        <p className="text-sm text-[#5A5A5A] mt-0.5">
+        <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">Kho ý tưởng</h1>
+        <p className="text-sm text-[var(--color-muted)] mt-0.5">
           Gợi ý đề tài mới bằng AI không trùng lặp và khai thác kho ý tưởng Hướng đạo Việt Nam.
         </p>
       </div>
@@ -252,11 +252,11 @@ export default function IdeasPage({
             <div className="flex items-center justify-between gap-2 mb-1">
               <label
                 htmlFor="suggest-topic-input"
-                className="text-sm font-medium text-[#1F1535]"
+                className="text-sm font-medium text-[var(--color-ink)]"
               >
                 Chủ đề
               </label>
-              <span className="text-xs tabular-nums text-[#5A5A5A]">
+              <span className="text-xs tabular-nums text-[var(--color-muted)]">
                 {suggest.topic.length}/120
               </span>
             </div>
@@ -267,7 +267,7 @@ export default function IdeasPage({
               value={suggest.topic}
               onChange={(e) => setSuggestTopic(e.target.value)}
               placeholder="Ví dụ: Lễ Tuyên hứa cho đoàn sinh mới, trại hè Thiếu, an toàn mạng…"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </div>
 
@@ -287,7 +287,7 @@ export default function IdeasPage({
             {[0, 1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="p-3.5 rounded-[12px] border border-[#999999]/20 bg-[#F4EEF9]/40 space-y-2"
+                className="p-3.5 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-subtle)] space-y-2"
               >
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-full" />
@@ -300,11 +300,11 @@ export default function IdeasPage({
         {!suggest.loading && suggest.errorMessage ? (
           <div
             role="alert"
-            className="mt-4 p-3.5 rounded-[12px] border border-[#C42F1C]/35 bg-[#C42F1C]/10 text-[#1F1535] space-y-2.5"
+            className="mt-4 p-3.5 rounded-[12px] border border-[#B42A1B]/35 bg-[#B42A1B]/10 text-[var(--color-ink)] space-y-2.5"
           >
             <div className="flex items-start gap-2.5 text-sm">
               <AlertCircle
-                className="w-4 h-4 text-[#C42F1C] shrink-0 mt-0.5"
+                className="w-4 h-4 text-[#B42A1B] dark:text-[#FF8A7A] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span className="break-words">{suggest.errorMessage}</span>
@@ -325,7 +325,7 @@ export default function IdeasPage({
         !suggest.errorMessage &&
         suggest.lastSuggestedTopic &&
         suggest.ideas.length === 0 ? (
-          <div className="mt-4 p-3.5 rounded-[12px] border border-[#DD7500]/40 bg-[#FCD116]/15 text-sm text-[#1F1535] flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 p-3.5 rounded-[12px] border border-[#8A5200]/35 bg-[#FDF3DF] dark:bg-[#3A2B14] text-sm text-[var(--color-ink)] flex flex-wrap items-center justify-between gap-3">
             <span>Chỉ có 0 ý tưởng mới, bấm Gợi ý lại.</span>
             <Button
               variant="secondary"
@@ -341,16 +341,16 @@ export default function IdeasPage({
 
         {!suggest.loading && suggest.ideas.length > 0 ? (
           <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A5A5A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)]">
               <span>
                 Kết quả cho chủ đề:{' '}
-                <strong className="text-[#1F1535]">
+                <strong className="text-[var(--color-ink)]">
                   {suggest.lastSuggestedTopic}
                 </strong>
               </span>
               <div className="flex items-center gap-1.5">
                 {suggest.model ? (
-                  <span className="px-2 py-0.5 rounded-full bg-[#F4EEF9] text-[#622599] font-medium">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[#245C36] dark:text-[#7CD196] font-medium">
                     {suggest.model}
                   </span>
                 ) : null}
@@ -361,7 +361,7 @@ export default function IdeasPage({
             </div>
 
             {suggest.ideas.length < 5 ? (
-              <div className="p-3 rounded-[10px] bg-[#FCD116]/20 border border-[#DD7500]/35 text-xs font-medium text-[#1F1535]">
+              <div className="p-3 rounded-[10px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/30 text-xs font-medium text-[var(--color-ink)]">
                 Chỉ có {suggest.ideas.length} ý tưởng mới, bấm Gợi ý lại
               </div>
             ) : null}
@@ -377,7 +377,7 @@ export default function IdeasPage({
                 return (
                   <article
                     key={titleKey || item.title}
-                    className="rounded-[12px] border border-[#999999]/25 bg-white p-3.5 space-y-2.5 shadow-xs"
+                    className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] p-3.5 space-y-2.5 shadow-xs"
                   >
                     <button
                       type="button"
@@ -391,14 +391,14 @@ export default function IdeasPage({
                       className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
                     >
                       <div className="space-y-1.5 min-w-0 flex-1">
-                        <h3 className="text-base font-bold text-[#1F1535] leading-snug">
+                        <h3 className="text-base font-bold text-[var(--color-ink)] leading-snug">
                           {item.title}
                         </h3>
                         {grp ? (
                           <Chip label={grp.name} colorIndex={grp.colorIndex} />
                         ) : null}
                       </div>
-                      <span className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#622599] shrink-0">
+                      <span className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#245C36] dark:text-[#7CD196] shrink-0">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" aria-hidden="true" />
                         ) : (
@@ -407,17 +407,17 @@ export default function IdeasPage({
                       </span>
                     </button>
 
-                    <p className="text-sm text-[#1F1535] leading-relaxed">
+                    <p className="text-sm text-[var(--color-ink)] leading-relaxed">
                       {item.description}
                     </p>
 
-                    <div className="text-xs text-[#5A5A5A] space-y-1">
+                    <div className="text-xs text-[var(--color-muted)] space-y-1">
                       <p>
-                        <strong className="text-[#1F1535]">Thông điệp:</strong>{' '}
+                        <strong className="text-[var(--color-ink)]">Thông điệp:</strong>{' '}
                         {item.mainMessage}
                       </p>
                       <p>
-                        <strong className="text-[#1F1535]">Độc giả:</strong>{' '}
+                        <strong className="text-[var(--color-ink)]">Độc giả:</strong>{' '}
                         {item.audience}
                       </p>
                     </div>
@@ -436,7 +436,7 @@ export default function IdeasPage({
                     </div>
 
                     {isExpanded ? (
-                      <div className="p-3 rounded-[10px] bg-[#F4EEF9] text-xs text-[#1F1535]">
+                      <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-xs text-[var(--color-ink)]">
                         <strong>Hướng triển khai:</strong> {item.angle}
                       </div>
                     ) : null}
@@ -486,7 +486,7 @@ export default function IdeasPage({
             </div>
 
             {/* Sticky bottom bar of result block */}
-            <div className="sticky bottom-16 md:bottom-3 z-20 bg-white/95 backdrop-blur border border-[#622599]/25 rounded-[14px] p-2.5 shadow-md flex flex-wrap items-center gap-2">
+            <div className="sticky bottom-16 md:bottom-3 z-20 bg-[var(--bg-card)]/95 backdrop-blur border border-[#245C36]/25 rounded-[14px] p-2.5 shadow-md flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -553,7 +553,7 @@ export default function IdeasPage({
 
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[#5A5A5A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -562,7 +562,7 @@ export default function IdeasPage({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm nhanh theo tên, nội dung, thể loại (hỗ trợ không dấu)…"
               aria-label="Tìm kiếm ý tưởng"
-              className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </div>
 
@@ -573,11 +573,11 @@ export default function IdeasPage({
               <Skeleton className="h-16 w-full" />
             </div>
           ) : catalog.error ? (
-            <div className="p-3 rounded-[10px] bg-[#C42F1C]/10 text-sm text-[#C42F1C]">
+            <div className="p-3 rounded-[10px] bg-[#B42A1B]/10 text-sm text-[#B42A1B] dark:text-[#FF8A7A]">
               {catalog.error}
             </div>
           ) : filteredCatalog.length === 0 ? (
-            <div className="p-4 rounded-[12px] bg-[#F4EEF9] text-sm text-[#5A5A5A] text-center space-y-1">
+            <div className="p-4 rounded-[12px] bg-[var(--bg-subtle)] text-sm text-[var(--color-muted)] text-center space-y-1">
               {selectedGroup === 'mine' && catalog.userIdeas.length === 0 ? (
                 <p>
                   Bạn chưa lưu ý tưởng riêng nào. Hãy dùng khung{' '}
@@ -598,7 +598,7 @@ export default function IdeasPage({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-[12px] border border-[#999999]/25 bg-white p-3.5 transition-colors"
+                    className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] p-3.5 transition-colors"
                   >
                     <button
                       type="button"
@@ -612,12 +612,12 @@ export default function IdeasPage({
                       className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
                     >
                       <div className="space-y-1.5 min-w-0 flex-1">
-                        <h3 className="text-sm md:text-base font-bold text-[#1F1535] leading-snug">
+                        <h3 className="text-sm md:text-base font-bold text-[var(--color-ink)] leading-snug">
                           {item.title}
                         </h3>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {isMine ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#622599] text-white">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#245C36] dark:bg-[#3A8C55] text-white">
                               Của tôi
                             </span>
                           ) : null}
@@ -629,7 +629,7 @@ export default function IdeasPage({
                           ) : null}
                         </div>
                       </div>
-                      <span className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#622599] shrink-0">
+                      <span className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#245C36] dark:text-[#7CD196] shrink-0">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" aria-hidden="true" />
                         ) : (
@@ -639,17 +639,17 @@ export default function IdeasPage({
                     </button>
 
                     {isExpanded ? (
-                      <div className="mt-3 pt-3 border-t border-[#999999]/20 space-y-2.5">
+                      <div className="mt-3 pt-3 border-t border-[var(--color-hairline)] space-y-2.5">
                         {item.description ? (
-                          <p className="text-sm text-[#1F1535] leading-relaxed">
+                          <p className="text-sm text-[var(--color-ink)] leading-relaxed">
                             {item.description}
                           </p>
                         ) : null}
 
-                        <div className="text-xs text-[#5A5A5A] space-y-1">
+                        <div className="text-xs text-[var(--color-muted)] space-y-1">
                           {item.mainMessage ? (
                             <p>
-                              <strong className="text-[#1F1535]">
+                              <strong className="text-[var(--color-ink)]">
                                 Thông điệp:
                               </strong>{' '}
                               {item.mainMessage}
@@ -657,7 +657,7 @@ export default function IdeasPage({
                           ) : null}
                           {item.audience ? (
                             <p>
-                              <strong className="text-[#1F1535]">
+                              <strong className="text-[var(--color-ink)]">
                                 Độc giả:
                               </strong>{' '}
                               {item.audience}
@@ -681,7 +681,7 @@ export default function IdeasPage({
                         ) : null}
 
                         {item.angle ? (
-                          <div className="p-3 rounded-[10px] bg-[#F4EEF9] text-xs text-[#1F1535]">
+                          <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-xs text-[var(--color-ink)]">
                             <strong>Hướng triển khai:</strong> {item.angle}
                           </div>
                         ) : null}

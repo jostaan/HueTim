@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   COOLDOWN_429_MS,
   COOLDOWN_5XX_MS,
+  COOLDOWN_MODEL_UNAVAILABLE_MS,
   MAX_ATTEMPTS_PER_REQUEST,
   TEXT_CHAIN,
 } from '../config/ai.ts';
@@ -20,7 +21,7 @@ test('buildCandidateList orders model-outer, personal-key-inner, system-fallback
     systemKey: 'AIzaSysKey00000000000000',
   });
 
-  // 4 models * 3 personal keys + 4 models * 1 sys key = 16
+  // 5 models * 3 personal keys + 5 models * 1 sys key = 20
   assert.equal(candidates.length, TEXT_CHAIN.length * 4);
   assert.equal(candidates[0].model, TEXT_CHAIN[0].model);
   assert.equal(candidates[0].keySlot, 1);
@@ -30,8 +31,8 @@ test('buildCandidateList orders model-outer, personal-key-inner, system-fallback
   assert.equal(candidates[2].keySlot, 3);
   assert.equal(candidates[3].model, TEXT_CHAIN[1].model);
   assert.equal(candidates[3].keySlot, 1);
-  assert.equal(candidates[12].model, TEXT_CHAIN[0].model);
-  assert.equal(candidates[12].keySlot, 'sys');
+  assert.equal(candidates[TEXT_CHAIN.length * 3].model, TEXT_CHAIN[0].model);
+  assert.equal(candidates[TEXT_CHAIN.length * 3].keySlot, 'sys');
 });
 
 test('buildCandidateList omits system key when personal keys exist and allowSystemFallback=false', () => {
@@ -225,6 +226,61 @@ test('400 request/safety error stops immediately without trying other candidates
   assert.equal(seen.length, 1);
 });
 
+test('404 NOT_FOUND falls back immediately to next older/lighter model and sets cooldown', async () => {
+  const state = new ResilienceState();
+  const seen: string[] = [];
+  const nowMs = 3_000_000;
+
+  const res = await runWithTextResilience({
+    personalKeys: ['AIzaKey1111111111111111'],
+    allowSystemFallback: false,
+    systemInstruction: 'sys',
+    userPrompt: 'usr',
+    maxOutputTokens: 1024,
+    signal: new AbortController().signal,
+    state,
+    now: () => nowMs,
+    sleep: async () => {},
+    onChunk: () => {},
+    streamFn: async function* ({ candidate }) {
+      seen.push(candidate.model);
+      if (candidate.model === TEXT_CHAIN[0].model) {
+        throw Object.assign(new Error('NOT_FOUND: model unavailable'), {
+          status: 404,
+        });
+      }
+      yield 'Chuyển model thành công';
+    },
+  });
+
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.model, TEXT_CHAIN[1].model);
+  }
+  assert.deepEqual(seen, [TEXT_CHAIN[0].model, TEXT_CHAIN[1].model]);
+
+  const cooldownId = buildCandidateList({
+    personalKeys: ['AIzaKey1111111111111111'],
+    allowSystemFallback: false,
+  })[0].cooldownId;
+  assert.equal(
+    state.isOnCooldown(
+      cooldownId,
+      TEXT_CHAIN[0].model,
+      nowMs + COOLDOWN_MODEL_UNAVAILABLE_MS - 1000
+    ),
+    true
+  );
+  assert.equal(
+    state.isOnCooldown(
+      cooldownId,
+      TEXT_CHAIN[0].model,
+      nowMs + COOLDOWN_MODEL_UNAVAILABLE_MS + 1000
+    ),
+    false
+  );
+});
+
 test('stream cut after first byte preserves partial text and returns retryable without switching candidates', async () => {
   const state = new ResilienceState();
   const chunks: string[] = [];
@@ -306,7 +362,7 @@ test('TextJobManager limits concurrent jobs to 2 per user and releases on comple
   assert.ok(otherUser);
 
   mgr.completeJob(j1.job.id, {
-    model: 'gemini-4-hydrogen',
+    model: TEXT_CHAIN[0].model,
     keySlot: 'sys',
     usedSystemFallback: false,
   });

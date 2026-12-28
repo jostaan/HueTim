@@ -1,3 +1,4 @@
+import type { PronunciationEntry } from '../../../shared/pronunciation.ts';
 import { normalizeNfc } from '../../../shared/vi.ts';
 import { MAX_OUTPUT_TOKENS } from '../../config/ai.ts';
 import { GENRES, type GenreDefinition } from '../../data/genres.ts';
@@ -219,7 +220,7 @@ export function validateTextStreamInput(
   };
 }
 
-const CORE_EDITORIAL_RULES = `Bạn là biên tập viên chính của "Tòa soạn HUỆ TÍM" — tòa soạn báo chí, truyền thông và giáo dục của Hướng đạo Việt Nam (HĐVN).
+export const CORE_EDITORIAL_RULES = `Bạn là biên tập viên chính của "Tòa soạn HUỆ TÍM" — tòa soạn báo chí, truyền thông và giáo dục của Hướng đạo Việt Nam (HĐVN).
 Hãy luôn viết bằng tiếng Việt chuẩn mực, tự nhiên, dấu thanh đầy đủ (chuẩn NFC), đọc lên như người Việt có nghề viết ra.
 
 NGUYÊN TẮC CỐT LÕI (KHÔNG THƯƠNG LƯỢNG):
@@ -235,7 +236,7 @@ TIẾNG VIỆT TỰ NHIÊN & MẠCH VĂN:
 - Giữ mạch văn rõ: mỗi đoạn một việc, liên kết bằng lặp, thế, liên tưởng, gieo–gặt giữa hai đoạn; luân phiên nhịp câu ngắn – trung bình – dài; không viết hoa toàn bộ từ trong tiêu đề (Title Case).
 - Bàn giao sạch sẽ: không chen lời giải thích quá trình tự soát vào phần bài viết dành cho người đọc.`;
 
-function formatGenreBlock(genre: GenreDefinition): string {
+export function formatGenreBlock(genre: GenreDefinition): string {
   return [
     `THỂ LOẠI ĐÃ CHỌN: ${genre.name} (Nhóm: ${genre.groupName})`,
     `- Mục đích: ${genre.purpose}`,
@@ -246,7 +247,7 @@ function formatGenreBlock(genre: GenreDefinition): string {
   ].join('\n');
 }
 
-function formatStyleBlock(style: StyleDefinition): string {
+export function formatStyleBlock(style: StyleDefinition): string {
   return [
     `GIỌNG ĐIỆU CHỦ ĐẠO: ${style.name}`,
     `- Cái hồn: ${style.soul}`,
@@ -257,7 +258,7 @@ function formatStyleBlock(style: StyleDefinition): string {
   ].join('\n');
 }
 
-function formatProfileBlock(profile: AuthorProfileInput): string {
+export function formatProfileBlock(profile: AuthorProfileInput): string {
   const lines: string[] = [];
   if (profile.penName || profile.unit) {
     const sigParts = [profile.penName, profile.unit].filter(Boolean);
@@ -289,7 +290,7 @@ function formatProfileBlock(profile: AuthorProfileInput): string {
   return `HỒ SƠ TÁC GIẢ (chỉ dùng các thông tin đã điền sau):\n${lines.join('\n')}`;
 }
 
-function formatGlossaryBlock(matched: GlossaryEntry[]): string {
+export function formatGlossaryBlock(matched: GlossaryEntry[]): string {
   if (matched.length === 0) {
     return '';
   }
@@ -299,6 +300,14 @@ function formatGlossaryBlock(matched: GlossaryEntry[]): string {
     return `- ${item.term}: ${item.definition}${usageNote}${statusNote}`;
   });
   return `THUẬT NGỮ HƯỚNG ĐẠO LIÊN QUAN (ưu tiên dùng đúng):\n${items.join('\n')}`;
+}
+
+export function formatPronunciationBlock(entries: readonly PronunciationEntry[]): string {
+  if (!entries || entries.length === 0) {
+    return '';
+  }
+  const items = entries.slice(0, 40).map((item) => `- "${item.term}" đọc thành: "${item.spoken}"`);
+  return `TỪ ĐIỂN CÁCH ĐỌC / PHÁT ÂM (chú ý diễn đạt để phát âm tự nhiên đúng nghĩa):\n${items.join('\n')}`;
 }
 
 export interface BuiltPrompt {

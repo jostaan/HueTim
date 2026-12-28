@@ -92,10 +92,10 @@ export default function NewsPage({ onNavigateToWrite }: NewsPageProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-bold text-[#1F1535]">
+          <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">
             Tin Hướng đạo
           </h1>
-          <p className="text-sm text-[#5A5A5A] mt-0.5">
+          <p className="text-sm text-[var(--color-muted)] mt-0.5">
             Theo dõi bản tin RSS chính thức để lấy cảm hứng viết bài mới (không sao chép nội dung gốc).
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function NewsPage({ onNavigateToWrite }: NewsPageProps) {
       </div>
 
       {fetchedAt && items.length > 0 ? (
-        <p className="text-xs text-[#5A5A5A]">
+        <p className="text-xs text-[var(--color-muted)]">
           Nguồn: <strong>{sourceName}</strong> · Cập nhật {formatDateVi(fetchedAt)}
         </p>
       ) : null}
@@ -179,19 +179,19 @@ export default function NewsPage({ onNavigateToWrite }: NewsPageProps) {
               <Card key={item.id}>
                 <article className="space-y-2.5">
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A5A5A]">
-                      <span className="font-semibold text-[#622599]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
+                      <span className="font-semibold text-[#245C36] dark:text-[#7CD196]">
                         {item.sourceName || sourceName}
                       </span>
                       {dateStr ? <span>· {dateStr}</span> : null}
                     </div>
-                    <h2 className="font-article-title text-[17px] font-bold text-[#1F1535] leading-snug">
+                    <h2 className="font-article-title text-[17px] font-bold text-[var(--color-ink)] leading-snug">
                       {item.title}
                     </h2>
                   </div>
 
                   {item.excerpt ? (
-                    <p className="text-sm text-[#5A5A5A] line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-[var(--color-muted)] line-clamp-2 leading-relaxed">
                       {item.excerpt}
                     </p>
                   ) : null}
@@ -210,7 +210,7 @@ export default function NewsPage({ onNavigateToWrite }: NewsPageProps) {
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[10px] border border-[#999999]/40 bg-white text-sm font-medium text-[#1F1535] hover:bg-[#F4EEF9]"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--bg-subtle)]"
                     >
                       <ExternalLink className="w-4 h-4" aria-hidden="true" />
                       Mở bài gốc

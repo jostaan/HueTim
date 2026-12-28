@@ -180,7 +180,7 @@ export function VoicePicker({
     <div className="space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <label className="block flex-1">
-          <span className="block text-xs font-semibold text-[#5A5A5A] mb-1">
+          <span className="block text-xs font-semibold text-[var(--color-muted)] mb-1">
             Giọng đọc Podcast ({voices.length || 10} giọng vùng miền)
           </span>
           <select
@@ -188,7 +188,7 @@ export function VoicePicker({
             disabled={disabled || voices.length === 0}
             onChange={(e) => onSelectVoice(e.target.value)}
             aria-label="Chọn giọng đọc Podcast"
-            className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-sm text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+            className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-sm text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
           >
             {REGIONS.map((region) => {
               const items = voices.filter((v) => v.region === region);
@@ -254,31 +254,31 @@ export function VoicePicker({
       </div>
 
       {selectedVoice ? (
-        <div className="text-xs text-[#5A5A5A] space-y-1.5">
+        <div className="text-xs text-[var(--color-muted)] space-y-1.5">
           <p>
             {selectedVoice.description} · Giọng nền:{' '}
-            <strong className="text-[#1F1535]">
+            <strong className="text-[var(--color-ink)]">
               {getEffectivePrebuilt(selectedVoice)}
             </strong>{' '}
-            <span className="inline-block px-1.5 py-0.5 rounded bg-[#FFF8EB] border border-[#DD7500]/35 text-[11px] font-semibold text-[#1F1535]">
+            <span className="inline-block px-1.5 py-0.5 rounded bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/35 text-[11px] font-semibold text-[var(--color-ink)]">
               {selectedVoice.verificationLabel}
             </span>
           </p>
           {selectedVoice.pitchTimbre ||
           selectedVoice.cadenceControlVi ||
           (selectedVoice.suggestedVoices && selectedVoice.suggestedVoices.length > 0) ? (
-            <p className="text-[11px] text-[#5A5A5A] space-y-0.5">
+            <p className="text-[11px] text-[var(--color-muted)] space-y-0.5">
               {selectedVoice.pitchTimbre ? (
                 <span className="block">
                   Âm sắc:{' '}
-                  <strong className="text-[#1F1535]">
+                  <strong className="text-[var(--color-ink)]">
                     {selectedVoice.pitchTimbre}
                   </strong>
                   {selectedVoice.suggestedVoices &&
                   selectedVoice.suggestedVoices.length > 0 ? (
                     <>
                       {' · '}Gợi ý nền:{' '}
-                      <strong className="text-[#1F1535]">
+                      <strong className="text-[var(--color-ink)]">
                         {selectedVoice.suggestedVoices.join(' / ')}
                       </strong>
                     </>
@@ -288,7 +288,7 @@ export function VoicePicker({
               {selectedVoice.cadenceControlVi ? (
                 <span className="block">
                   Điều tiết nhịp:{' '}
-                  <span className="text-[#1F1535]">
+                  <span className="text-[var(--color-ink)]">
                     {selectedVoice.cadenceControlVi}
                   </span>
                 </span>
@@ -298,7 +298,7 @@ export function VoicePicker({
 
           {selectedVoice.alternateDeliveryStyle && onVoiceModeChange ? (
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <span className="text-[11px] font-semibold text-[#622599]">
+              <span className="text-[11px] font-semibold text-[#245C36] dark:text-[#7CD196]">
                 Sắc thái diễn xuất:
               </span>
               <button
@@ -307,8 +307,8 @@ export function VoicePicker({
                 onClick={() => onVoiceModeChange('default')}
                 className={`px-2.5 py-1 rounded-[8px] border text-[11px] font-medium cursor-pointer transition-colors ${
                   voiceMode !== 'alternate'
-                    ? 'bg-[#622599] text-white border-[#622599]'
-                    : 'bg-white text-[#1F1535] border-[#999999]/40 hover:border-[#622599]'
+                    ? 'bg-[#245C36] dark:bg-[#3A8C55] text-white border-[#245C36]'
+                    : 'bg-[var(--bg-card)] text-[var(--color-ink)] border-[var(--color-hairline)] hover:border-[#245C36]'
                 }`}
               >
                 {selectedVoice.defaultModeLabel ?? 'Mặc định'}
@@ -319,8 +319,8 @@ export function VoicePicker({
                 onClick={() => onVoiceModeChange('alternate')}
                 className={`px-2.5 py-1 rounded-[8px] border text-[11px] font-medium cursor-pointer transition-colors ${
                   voiceMode === 'alternate'
-                    ? 'bg-[#622599] text-white border-[#622599]'
-                    : 'bg-white text-[#1F1535] border-[#999999]/40 hover:border-[#622599]'
+                    ? 'bg-[#245C36] dark:bg-[#3A8C55] text-white border-[#245C36]'
+                    : 'bg-[var(--bg-card)] text-[var(--color-ink)] border-[var(--color-hairline)] hover:border-[#245C36]'
                 }`}
               >
                 {selectedVoice.alternateDeliveryStyle.label}
@@ -331,12 +331,12 @@ export function VoicePicker({
       ) : null}
 
       {expanded ? (
-        <div className="p-3 rounded-[12px] border border-[#622599]/25 bg-[#F4EEF9]/65 space-y-3">
-          <div className="text-xs text-[#5A5A5A] space-y-1">
+        <div className="p-3 rounded-[12px] border border-[#245C36]/25 bg-[var(--bg-subtle)] space-y-3">
+          <div className="text-xs text-[var(--color-muted)] space-y-1">
             <p>
               Chọn giọng ưu thích, bấm <strong>Nghe thử</strong> (tối đa 1 lượt TTS cho câu mẫu 2 câu về Hướng đạo, tự lưu bộ nhớ trình duyệt — không tốn dung lượng đám mây), hoặc đổi <strong>giọng nền</strong> và lưu vào cấu hình cá nhân.
             </p>
-            <p className="text-[11px] text-[#5A5A5A]">
+            <p className="text-[11px] text-[var(--color-muted)]">
               Hệ thống tách lớp <strong>Nhân dạng giọng (vi-VN)</strong> và <strong>Diễn xuất/kỷ luật thanh điệu</strong> trong <code className="font-mono">speechMetadata.style</code> (không dùng tham số <code className="font-mono">temperature</code>), đồng thời tự chia đoạn dài thành từng phần ≤ 450 token để tránh trôi giọng.
             </p>
           </div>
@@ -347,7 +347,7 @@ export function VoicePicker({
 
             return (
               <div key={region} className="space-y-2">
-                <p className="text-xs font-bold text-[#622599] uppercase tracking-wide">
+                <p className="text-xs font-bold text-[#245C36] dark:text-[#7CD196] uppercase tracking-wide">
                   {region} ({groupVoices.length})
                 </p>
                 <div className="grid grid-cols-1 gap-2">
@@ -362,8 +362,8 @@ export function VoicePicker({
                         key={voice.id}
                         className={`p-3 rounded-[10px] border transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 ${
                           isSelected
-                            ? 'border-[#622599] bg-white shadow-xs'
-                            : 'border-[#999999]/30 bg-white/90'
+                            ? 'border-[#245C36] bg-[var(--bg-card)] shadow-xs'
+                            : 'border-[var(--color-hairline)] bg-white/90'
                         }`}
                       >
                         <div className="min-w-0 flex-1 space-y-1">
@@ -372,28 +372,28 @@ export function VoicePicker({
                               type="button"
                               disabled={disabled}
                               onClick={() => onSelectVoice(voice.id)}
-                              className="text-left font-semibold text-sm text-[#1F1535] hover:text-[#622599] cursor-pointer"
+                              className="text-left font-semibold text-sm text-[var(--color-ink)] hover:text-[#245C36] dark:text-[#7CD196] cursor-pointer"
                             >
                               {isSelected ? '✓ ' : ''}
                               {voice.label}
                             </button>
-                            <span className="px-2 py-0.5 rounded bg-[#FFF8EB] border border-[#DD7500]/35 text-[10px] font-semibold text-[#1F1535]">
+                            <span className="px-2 py-0.5 rounded bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/35 text-[10px] font-semibold text-[var(--color-ink)]">
                               {voice.verificationLabel}
                             </span>
                             {voice.allowExpressiveTags === false ? (
-                              <span className="px-2 py-0.5 rounded bg-[#F4EEF9] border border-[#622599]/25 text-[10px] font-semibold text-[#622599]">
+                              <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[#245C36]/25 text-[10px] font-semibold text-[#245C36] dark:text-[#7CD196]">
                                 Chuẩn phát thanh · chặn luyến láy
                               </span>
                             ) : null}
                           </div>
-                          <p className="text-xs text-[#5A5A5A]">
+                          <p className="text-xs text-[var(--color-muted)]">
                             {voice.description}
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5A5A5A] pt-0.5">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--color-muted)] pt-0.5">
                             {voice.pitchTimbre ? (
                               <span>
                                 Âm sắc:{' '}
-                                <strong className="text-[#1F1535]">
+                                <strong className="text-[var(--color-ink)]">
                                   {voice.pitchTimbre}
                                 </strong>
                               </span>
@@ -414,8 +414,8 @@ export function VoicePicker({
                                       onClick={() => void handleOverrideChange(voice, sv)}
                                       className={`px-1.5 py-0.5 rounded border text-[11px] font-medium cursor-pointer transition-colors ${
                                         activeSv
-                                          ? 'bg-[#622599] text-white border-[#622599]'
-                                          : 'bg-[#FAF8FC] text-[#1F1535] border-[#999999]/40 hover:border-[#622599]'
+                                          ? 'bg-[#245C36] dark:bg-[#3A8C55] text-white border-[#245C36]'
+                                          : 'bg-[var(--bg-subtle)] text-[var(--color-ink)] border-[var(--color-hairline)] hover:border-[#245C36]'
                                       }`}
                                     >
                                       {sv}
@@ -426,16 +426,16 @@ export function VoicePicker({
                             ) : null}
                           </div>
                           {voice.inlineTagGuideVi ? (
-                            <p className="text-[11px] text-[#5A5A5A]">
-                              Thẻ đọc: <span className="text-[#1F1535]">{voice.inlineTagGuideVi}</span>
+                            <p className="text-[11px] text-[var(--color-muted)]">
+                              Thẻ đọc: <span className="text-[var(--color-ink)]">{voice.inlineTagGuideVi}</span>
                             </p>
                           ) : null}
                           {voice.voiceDesignPrompt && voice.deliveryStylePrompt ? (
-                            <details className="pt-0.5 text-[11px] text-[#5A5A5A]">
-                              <summary className="cursor-pointer font-medium text-[#622599] hover:underline">
+                            <details className="pt-0.5 text-[11px] text-[var(--color-muted)]">
+                              <summary className="cursor-pointer font-medium text-[#245C36] dark:text-[#7CD196] hover:underline">
                                 Chi tiết cấu hình Voice Design &amp; Style
                               </summary>
-                              <div className="mt-1.5 p-2 rounded bg-[#FAF8FC] border border-[#999999]/25 space-y-1">
+                              <div className="mt-1.5 p-2 rounded bg-[var(--bg-subtle)] border border-[var(--color-hairline)] space-y-1">
                                 <p>
                                   <strong>Nhân dạng (vi-VN):</strong>{' '}
                                   <span className="font-mono text-[10px]">
@@ -451,11 +451,11 @@ export function VoicePicker({
                                 {voice.alternateDeliveryStyle ? (
                                   <p>
                                     <strong>Phong cách kép:</strong>{' '}
-                                    <span className="text-[#622599] font-medium">
+                                    <span className="text-[#245C36] dark:text-[#7CD196] font-medium">
                                       {voice.defaultModeLabel ?? 'Mặc định'}
                                     </span>{' '}
                                     ↔{' '}
-                                    <span className="text-[#622599] font-medium">
+                                    <span className="text-[#245C36] dark:text-[#7CD196] font-medium">
                                       {voice.alternateDeliveryStyle.label}
                                     </span>
                                   </p>
@@ -471,7 +471,7 @@ export function VoicePicker({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <label className="flex items-center gap-1.5 text-xs text-[#5A5A5A]">
+                          <label className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
                             <span>Nền:</span>
                             <select
                               value={effectivePrebuilt}
@@ -482,7 +482,7 @@ export function VoicePicker({
                                 void handleOverrideChange(voice, e.target.value)
                               }
                               aria-label={`Giọng nền cho ${voice.label}`}
-                              className="min-h-[36px] px-2 py-1 rounded-[8px] border border-[#999999]/50 bg-white text-xs text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                              className="min-h-[36px] px-2 py-1 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-xs text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                             >
                               {prebuiltVoices.map((pb) => (
                                 <option key={pb} value={pb}>

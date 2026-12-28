@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { JOB_CHECKPOINT_MS } from '../../config/ai.ts';
 import type { KeySlot } from '../../utils/resilience.ts';
 
-export type TextTask = 'outline' | 'draft' | 'section' | 'script';
+export type TextTask = 'outline' | 'draft' | 'section' | 'script' | 'workflow';
 export type JobStatus = 'running' | 'done' | 'error' | 'interrupted' | 'cancelled';
 
 export interface TextJobRecord {
@@ -16,6 +16,10 @@ export interface TextJobRecord {
   model: string | null;
   keySlot: KeySlot | null;
   usedSystemFallback: boolean;
+  workflowState?: string | null;
+  step?: string | null;
+  metadata?: Record<string, unknown> | null;
+  aiHistory?: unknown[] | null;
   errorCode: string | null;
   errorMessage: string | null;
   retryable: boolean;
@@ -31,7 +35,7 @@ interface InternalJobEntry {
 }
 
 const MAX_CONCURRENT_PER_USER = 2;
-const STALE_RUNNING_MS = 90_000;
+const STALE_RUNNING_MS = 120_000;
 const JOB_TTL_MS = 30 * 60_000;
 
 export class TextJobManager {
@@ -123,12 +127,63 @@ export class TextJobManager {
     }
   }
 
+  updateWorkflowProgress(
+    jobId: string,
+    params: {
+      step?: string | null;
+      workflowState?: string | null;
+      partialText?: string;
+      metadata?: Record<string, unknown> | null;
+      aiHistory?: unknown[] | null;
+      model?: string | null;
+      keySlot?: KeySlot | null;
+      usedSystemFallback?: boolean;
+    },
+    now = Date.now()
+  ): void {
+    const entry = this.jobs.get(jobId);
+    if (!entry) {
+      return;
+    }
+    if (params.step !== undefined) {
+      entry.record.step = params.step;
+    }
+    if (params.workflowState !== undefined) {
+      entry.record.workflowState = params.workflowState;
+    }
+    if (params.partialText !== undefined) {
+      entry.record.partialText = params.partialText;
+    }
+    if (params.metadata !== undefined) {
+      entry.record.metadata = params.metadata;
+    }
+    if (params.aiHistory !== undefined) {
+      entry.record.aiHistory = params.aiHistory;
+    }
+    if (params.model !== undefined) {
+      entry.record.model = params.model;
+    }
+    if (params.keySlot !== undefined) {
+      entry.record.keySlot = params.keySlot;
+    }
+    if (params.usedSystemFallback !== undefined) {
+      entry.record.usedSystemFallback = params.usedSystemFallback;
+    }
+    entry.record.lastActivityAt = now;
+    entry.record.updatedAt = now;
+  }
+
   completeJob(
     jobId: string,
     params: {
       model: string;
       keySlot: KeySlot;
       usedSystemFallback: boolean;
+      result?: string;
+      workflowState?: string;
+      step?: string;
+      metadata?: Record<string, unknown> | null;
+      aiHistory?: unknown[] | null;
     },
     now = Date.now()
   ): TextJobRecord | null {
@@ -138,10 +193,22 @@ export class TextJobManager {
     }
     this.releaseUserSlot(entry.record.uid);
     entry.record.status = 'done';
-    entry.record.result = entry.record.partialText;
+    entry.record.result = params.result ?? entry.record.partialText;
     entry.record.model = params.model;
     entry.record.keySlot = params.keySlot;
     entry.record.usedSystemFallback = params.usedSystemFallback;
+    if (params.workflowState !== undefined) {
+      entry.record.workflowState = params.workflowState;
+    }
+    if (params.step !== undefined) {
+      entry.record.step = params.step;
+    }
+    if (params.metadata !== undefined) {
+      entry.record.metadata = params.metadata;
+    }
+    if (params.aiHistory !== undefined) {
+      entry.record.aiHistory = params.aiHistory;
+    }
     entry.record.updatedAt = now;
     entry.record.lastCheckpointAt = now;
     entry.record.lastActivityAt = now;

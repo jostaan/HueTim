@@ -20,6 +20,11 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
+  MAX_AI_HISTORY,
+  type AiHistoryEntry,
+  type WorkflowState,
+} from '../../shared/content.ts';
+import {
   normalizeIdeaTitleKey,
   type IdeaCatalogItem,
 } from '../../shared/ideas.ts';
@@ -547,6 +552,8 @@ export interface ContentPodcastMeta {
   lastVoicedAt: string;
 }
 
+export type { AiHistoryEntry, WorkflowState } from '../../shared/content.ts';
+
 export interface ContentDoc {
   id: string;
   kind: ContentKind;
@@ -561,6 +568,8 @@ export interface ContentDoc {
   textCandidate?: string;
   textUpdatedAt?: string;
   podcast?: ContentPodcastMeta;
+  workflowState?: WorkflowState;
+  aiHistory?: AiHistoryEntry[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -578,6 +587,8 @@ export interface SaveContentPatch {
   textCandidate?: string;
   textChanged?: boolean;
   podcast?: ContentPodcastMeta | null;
+  workflowState?: WorkflowState;
+  aiHistory?: AiHistoryEntry[];
 }
 
 let sessionFirestoreWriteCount = 0;
@@ -611,6 +622,32 @@ function mapPodcastField(raw: unknown): ContentPodcastMeta | undefined {
   };
 }
 
+function mapAiHistoryField(raw: unknown): AiHistoryEntry[] | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  const entries: AiHistoryEntry[] = [];
+  for (const item of raw.slice(0, MAX_AI_HISTORY)) {
+    if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      if (typeof rec.textHash === 'string' && typeof rec.step === 'string') {
+        const timestamp =
+          rec.timestamp instanceof Timestamp
+            ? rec.timestamp.toDate().toISOString()
+            : typeof rec.timestamp === 'string' || typeof rec.timestamp === 'number'
+              ? rec.timestamp
+              : '';
+        entries.push({
+          textHash: rec.textHash,
+          step: rec.step,
+          timestamp,
+        });
+      }
+    }
+  }
+  return entries;
+}
+
 function mapDocToContent(id: string, data: Record<string, unknown>): ContentDoc {
   return {
     id,
@@ -635,6 +672,14 @@ function mapDocToContent(id: string, data: Record<string, unknown>): ContentDoc 
       typeof data.textCandidate === 'string' ? data.textCandidate : undefined,
     textUpdatedAt: timestampToIso(data.textUpdatedAt),
     podcast: mapPodcastField(data.podcast),
+    workflowState:
+      data.workflowState === 'outline' ||
+      data.workflowState === 'draft' ||
+      data.workflowState === 'polished' ||
+      data.workflowState === 'podcastReady'
+        ? data.workflowState
+        : 'idea',
+    aiHistory: mapAiHistoryField(data.aiHistory),
     createdAt: timestampToIso(data.createdAt),
     updatedAt: timestampToIso(data.updatedAt),
   };
@@ -803,6 +848,12 @@ export async function saveContentDoc(
     if (clean.text.trim().length > 0 || patch.textChanged) {
       payload.textUpdatedAt = serverTimestamp();
     }
+    if (patch.workflowState) {
+      payload.workflowState = patch.workflowState;
+    }
+    if (Array.isArray(patch.aiHistory)) {
+      payload.aiHistory = patch.aiHistory.slice(0, MAX_AI_HISTORY);
+    }
     return payload;
   };
 
@@ -823,6 +874,12 @@ export async function saveContentDoc(
     }
     if (patch.textChanged) {
       updatePayload.textUpdatedAt = serverTimestamp();
+    }
+    if (patch.workflowState !== undefined) {
+      updatePayload.workflowState = patch.workflowState;
+    }
+    if (Array.isArray(patch.aiHistory)) {
+      updatePayload.aiHistory = patch.aiHistory.slice(0, MAX_AI_HISTORY);
     }
     return updatePayload;
   };

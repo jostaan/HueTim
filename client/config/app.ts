@@ -14,6 +14,17 @@ export const AUTOSAVE_DEBOUNCE_MS = 2500;
 export const LIST_PAGE_SIZE = 30;
 export const MAX_ERROR_LOG_ENTRIES = 50;
 
+export const MAX_AI_HISTORY = 10;
+export const DEFAULT_WORKFLOW_STATE = 'idea';
+export const WORKFLOW_STATES = [
+  'idea',
+  'outline',
+  'draft',
+  'polished',
+  'podcastReady',
+] as const;
+export type WorkflowState = (typeof WORKFLOW_STATES)[number];
+
 export const AUDIO_MP3_KBPS = 48;
 export const AUDIO_SAMPLE_RATE = 24_000;
 export const AUDIO_PART_BYTES = 700_000;
@@ -33,12 +44,13 @@ export const STORAGE_KEYS = {
   draftPrefix: 'draft:',
   castPrefix: 'cast:',
   ttsUsage: 'huetim_tts_usage_v1',
+  activeGen: 'huetim_active_gen_v1',
 } as const;
 
 export const CHIP_PALETTE = [
-  { bg: '#AABA0A', text: '#1F1535', name: 'Ô liu' },
-  { bg: '#3399FF', text: '#1F1535', name: 'Xanh sáng' },
-  { bg: '#FF3399', text: '#1F1535', name: 'Hồng' },
+  { bg: '#E4EFE6', text: '#1B241E', name: 'Xanh lá nhạt' },
+  { bg: '#FDF3DF', text: '#8A5200', name: 'Cam đất nhạt' },
+  { bg: '#E8F0F2', text: '#20404A', name: 'Xanh sương' },
 ] as const;
 
 export function getChipColors(colorIndex: number): { bg: string; text: string } {

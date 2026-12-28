@@ -50,7 +50,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'kind', 'title', 'idea', 'genreId', 'styleId', 'stage',
           'outline', 'outlineCandidate', 'text', 'textCandidate',
-          'textUpdatedAt', 'podcast', 'createdAt', 'updatedAt'
+          'textUpdatedAt', 'podcast', 'workflowState', 'aiHistory',
+          'createdAt', 'updatedAt'
         ]) &&
         data.kind in ['article', 'podcast'] &&
         data.title is string && data.title.size() <= 300 &&
@@ -64,6 +65,8 @@ service cloud.firestore {
         isOptionalString(data, 'textCandidate', 60000) &&
         (!('textUpdatedAt' in data) || data.textUpdatedAt is timestamp) &&
         (!('podcast' in data) || (data.podcast is map && data.podcast.keys().hasOnly(['voicePresetId', 'audioId', 'audioTextAt', 'lastVoicedAt']))) &&
+        (!('workflowState' in data) || data.workflowState in ['idea', 'outline', 'draft', 'polished', 'podcastReady']) &&
+        (!('aiHistory' in data) || (data.aiHistory is list && data.aiHistory.size() <= 10 && (data.aiHistory.size() == 0 || (data.aiHistory[0] is map && data.aiHistory[0].keys().hasAll(['textHash', 'step', 'timestamp']) && data.aiHistory[0].keys().hasOnly(['textHash', 'step', 'timestamp']) && data.aiHistory[0].textHash is string && data.aiHistory[0].textHash.size() <= 128 && data.aiHistory[0].step is string && data.aiHistory[0].step.size() <= 64)))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -202,7 +205,8 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'kind', 'title', 'idea', 'genreId', 'styleId', 'stage',
           'outline', 'outlineCandidate', 'text', 'textCandidate',
-          'textUpdatedAt', 'podcast', 'updatedAt'
+          'textUpdatedAt', 'podcast', 'updatedAt',
+          'workflowState', 'aiHistory'
         ]);
       allow delete: if isOwner(uid) && isValidId(contentId);
     }

@@ -1,4 +1,7 @@
 import { normalizeNfc, stripVietnameseAccents } from './vi.ts';
+import type { AiHistoryEntry, WorkflowState } from './content.ts';
+
+export type { AiHistoryEntry, WorkflowState } from './content.ts';
 
 export interface IdeaGroupItem {
   id: string;
@@ -18,6 +21,8 @@ export interface IdeaCatalogItem {
   angle: string;
   source?: 'static' | 'ai' | 'user';
   topic?: string;
+  workflowState?: WorkflowState;
+  aiHistory?: AiHistoryEntry[];
   createdAt?: string;
 }
 

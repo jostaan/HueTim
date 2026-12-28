@@ -290,3 +290,71 @@ test('POST /api/text/recommend-voice validates input, returns optimal voice + va
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('POST /api/text/stream uses LOW thinkingLevel override and includes partialText on mid-stream error', async () => {
+  const seenOverrides: Array<string | undefined> = [];
+  const jobManager = new TextJobManager();
+  const app = express();
+  app.use(express.json());
+
+  const fakeAuth: express.RequestHandler = (req, _res, next) => {
+    (req as AuthenticatedRequest).user = {
+      uid: 'test-user-partial',
+      email: 'jostaan@gmail.com',
+    };
+    next();
+  };
+
+  app.use(
+    '/api/text',
+    createTextRouter({
+      authMiddleware: fakeAuth,
+      jobManager,
+      resilienceState: new ResilienceState(),
+      getSystemKey: () => 'AIzaFakeSystemKey00000000000',
+      streamFn: async function* ({ thinkingLevelOverride }) {
+        seenOverrides.push(thinkingLevelOverride);
+        yield '1. Mở đầu câu chuyện. ';
+        yield '2. Nội dung chính đang viết dở';
+        throw new Error('ECONNRESET mid-stream');
+      },
+    })
+  );
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as AddressInfo).port;
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/api/text/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contentId: 'cnt_partial_1',
+        task: 'outline',
+        idea: 'Chuyến đi bộ định hướng đầu năm của Đội Sói.',
+        genreId: 'bc1-tin',
+        styleId: 'g1',
+      }),
+    });
+
+    assert.equal(response.status, 200);
+    const raw = await response.text();
+    const events = raw
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+
+    const errorEvt = events.find((e) => e.type === 'error');
+    assert.ok(errorEvt, 'Should emit error event');
+    assert.equal(errorEvt?.code, 'STREAM_INTERRUPTED');
+    assert.equal(
+      errorEvt?.partialText,
+      '1. Mở đầu câu chuyện. 2. Nội dung chính đang viết dở'
+    );
+    assert.equal(seenOverrides[0], 'LOW');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

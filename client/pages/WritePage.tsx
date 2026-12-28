@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FilePlus2, Headphones, History, Lightbulb, Sparkles } from 'lucide-react';
 import {
+  DEFAULT_WORKFLOW_STATE,
+  MAX_AI_HISTORY,
+  type AiHistoryEntry,
+  type WorkflowState,
+} from '../../shared/content.ts';
+import {
   selectQuickSampleIdeas,
   type IdeaCatalogItem,
 } from '../../shared/ideas.ts';
+import type { PronunciationEntry } from '../../shared/pronunciation.ts';
 import type { CastOverrideSetting } from '../../shared/scriptDialogue.ts';
 import { formatDateVi, normalizeNfc } from '../../shared/vi.ts';
 import { AudioPlayerCard } from '../components/AudioPlayerCard.tsx';
 import { DraftReview } from '../components/DraftReview.tsx';
+import {
+  QuickCreateFlow,
+  type WorkflowAcceptPayload,
+  type WorkflowSyncPayload,
+} from '../components/QuickCreateFlow.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import { Chip } from '../components/ui/Chip.tsx';
@@ -25,7 +37,9 @@ import {
   type TtsVoiceItem,
 } from '../services/api.ts';
 import {
+  clearGenerationRecovery,
   clearGenerationResult,
+  restoreGenerationRecovery,
   retryLastGeneration,
   startTextGeneration,
   stopGeneration,
@@ -47,6 +61,7 @@ import {
   EMPTY_PROFILE,
   generateNewContentId,
   getContentById,
+  getPronunciationDict,
   getUserProfile,
   listGlossaryForPrompt,
   listRecentContents,
@@ -58,6 +73,12 @@ import {
   type GlossaryItem,
   type UserProfile,
 } from '../services/store.ts';
+import {
+  WORKFLOW_STATE_META,
+  estimatePodcastDurationSec,
+  estimateTtsCalls,
+  formatEstimatedDurationVi,
+} from '../services/workflowClient.ts';
 import { replaceDraftParagraph } from '../utils/draftUtils.ts';
 
 interface EditableArticleState {
@@ -67,6 +88,8 @@ interface EditableArticleState {
   genreId: string;
   styleId: string;
   stage: ContentStage;
+  workflowState?: WorkflowState;
+  aiHistory?: AiHistoryEntry[];
   outline: string;
   outlineCandidate: string;
   text: string;
@@ -101,6 +124,8 @@ function createEmptyEditable(kind: ContentKind = 'article'): EditableArticleStat
     genreId: 'bc1-tin',
     styleId: 'g1',
     stage: 'idea',
+    workflowState: DEFAULT_WORKFLOW_STATE,
+    aiHistory: [],
     outline: '',
     outlineCandidate: '',
     text: '',
@@ -190,6 +215,9 @@ export default function WritePage({ uid }: { uid: string }) {
 
   const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
   const [glossary, setGlossary] = useState<GlossaryItem[]>([]);
+  const [pronunciation, setPronunciation] = useState<PronunciationEntry[]>([]);
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [podcastAutoStartNonce, setPodcastAutoStartNonce] = useState(0);
   const [voices, setVoices] = useState<TtsVoiceItem[]>([]);
   const [defaultVoicePresetId, setDefaultVoicePresetId] = useState<string>('van-son');
   const [castOverrides, setCastOverrides] = useState<
@@ -204,6 +232,8 @@ export default function WritePage({ uid }: { uid: string }) {
     null
   );
   const handledGenerationRef = useRef<string>('');
+  const handledPartialRef = useRef<string>('');
+  const podcastSectionRef = useRef<HTMLDivElement | null>(null);
 
   const isCurrentDocStreaming =
     generation.contentId === contentId &&
@@ -247,6 +277,12 @@ export default function WritePage({ uid }: { uid: string }) {
       })
       .catch(() => {});
 
+    getPronunciationDict(uid)
+      .then((items) => {
+        if (active) setPronunciation(items);
+      })
+      .catch(() => {});
+
     listRecentContents(uid, LIST_PAGE_SIZE)
       .then((items) => {
         if (active) setRecentItems(items);
@@ -268,6 +304,18 @@ export default function WritePage({ uid }: { uid: string }) {
       active = false;
     };
   }, [uid, showToast]);
+
+  // Attempt to restore any interrupted or still-running server job for this contentId
+  useEffect(() => {
+    void restoreGenerationRecovery(contentId).then((restored) => {
+      if (restored) {
+        showToast(
+          'Đã khôi phục phần nội dung AI từ phiên tạo trước đó.',
+          'info'
+        );
+      }
+    });
+  }, [contentId, showToast]);
 
   // Attach DraftSyncController for active contentId
   useEffect(() => {
@@ -295,6 +343,10 @@ export default function WritePage({ uid }: { uid: string }) {
             genreId: snapshot.genreId,
             styleId: snapshot.styleId,
             stage: snapshot.stage,
+            workflowState: snapshot.workflowState ?? DEFAULT_WORKFLOW_STATE,
+            aiHistory: Array.isArray(snapshot.aiHistory)
+              ? snapshot.aiHistory.slice(-MAX_AI_HISTORY)
+              : undefined,
             outline: snapshot.outline,
             outlineCandidate: snapshot.outlineCandidate,
             text: snapshot.text,
@@ -322,6 +374,8 @@ export default function WritePage({ uid }: { uid: string }) {
             genreId: snapshot.genreId,
             styleId: snapshot.styleId,
             stage: snapshot.stage,
+            workflowState: snapshot.workflowState ?? DEFAULT_WORKFLOW_STATE,
+            aiHistory: snapshot.aiHistory,
             outline: snapshot.outline,
             outlineCandidate: snapshot.outlineCandidate,
             text: snapshot.text,
@@ -443,12 +497,110 @@ export default function WritePage({ uid }: { uid: string }) {
       }));
       showToast('Đã cập nhật đoạn vừa viết lại (có thể Hoàn tác trong ⋯).', 'success');
     }
+    clearGenerationRecovery(contentId);
   }, [
     generation,
     contentId,
     pendingSectionIdx,
     docState.outline,
     docState.text,
+    updateEditable,
+    showToast,
+  ]);
+
+  // Auto-protect partial generated output on stream error/cancel so user never loses work
+  useEffect(() => {
+    if (
+      generation.contentId !== contentId ||
+      (generation.status !== 'error' && generation.status !== 'cancelled')
+    ) {
+      return;
+    }
+    const partial = normalizeNfc(generation.streamText);
+    if (!partial.trim()) {
+      return;
+    }
+    if (generation.task !== 'outline' && generation.task !== 'draft' && generation.task !== 'script') {
+      return;
+    }
+    const sig = `${generation.jobId ?? 'local'}:${generation.status}:${partial.length}`;
+    if (handledPartialRef.current === sig) {
+      return;
+    }
+    handledPartialRef.current = sig;
+
+    if (generation.task === 'outline') {
+      updateEditable((prev) => {
+        if (!prev.outline.trim()) {
+          return {
+            ...prev,
+            stage: 'outline',
+            outline: partial,
+          };
+        }
+        return {
+          ...prev,
+          stage: 'outline',
+          outlineCandidate: partial,
+        };
+      });
+      showToast('Đã tự động giữ lại phần dàn ý AI đã viết vào bản nháp.', 'info');
+    } else {
+      updateEditable((prev) => {
+        if (!prev.text.trim()) {
+          return {
+            ...prev,
+            stage: 'draft',
+            text: partial,
+          };
+        }
+        return {
+          ...prev,
+          stage: 'draft',
+          textCandidate: partial,
+        };
+      });
+      showToast(
+        generation.task === 'script'
+          ? 'Đã tự động giữ lại phần kịch bản AI đã viết vào bản nháp.'
+          : 'Đã tự động giữ lại phần bản thảo AI đã viết vào bản nháp.',
+        'info'
+      );
+    }
+  }, [generation, contentId, updateEditable, showToast]);
+
+  const handleKeepPartial = useCallback(() => {
+    const partial = normalizeNfc(generation.streamText);
+    if (!partial.trim()) {
+      return;
+    }
+    if (generation.task === 'outline') {
+      setUndoSnapshot({ outline: docState.outline, text: docState.text });
+      updateEditable((prev) => ({
+        ...prev,
+        stage: 'outline',
+        outline: partial,
+        outlineCandidate: '',
+      }));
+      clearGenerationResult(contentId);
+      showToast('Đã lưu phần dàn ý đã tạo vào bài viết.', 'success');
+    } else if (generation.task === 'draft' || generation.task === 'script') {
+      setUndoSnapshot({ outline: docState.outline, text: docState.text });
+      updateEditable((prev) => ({
+        ...prev,
+        stage: 'draft',
+        text: partial,
+        textCandidate: '',
+      }));
+      clearGenerationResult(contentId);
+      showToast('Đã lưu phần nội dung đã tạo vào bài viết.', 'success');
+    }
+  }, [
+    generation.streamText,
+    generation.task,
+    docState.outline,
+    docState.text,
+    contentId,
     updateEditable,
     showToast,
   ]);
@@ -465,6 +617,7 @@ export default function WritePage({ uid }: { uid: string }) {
     isPersistedRef.current = false;
     lastSavedTextRef.current = '';
     handledGenerationRef.current = '';
+    handledPartialRef.current = '';
     setUndoSnapshot(null);
     setPendingSectionIdx(null);
     clearGenerationResult();
@@ -528,6 +681,8 @@ export default function WritePage({ uid }: { uid: string }) {
         genreId: base.genreId || 'bc1-tin',
         styleId: base.styleId || 'g1',
         stage: base.stage,
+        workflowState: base.workflowState ?? DEFAULT_WORKFLOW_STATE,
+        aiHistory: base.aiHistory ?? [],
         outline: base.outline,
         outlineCandidate: base.outlineCandidate ?? '',
         text: base.text,
@@ -552,6 +707,7 @@ export default function WritePage({ uid }: { uid: string }) {
         // Ignore storage error
       }
       handledGenerationRef.current = '';
+    handledPartialRef.current = '';
       setUndoSnapshot(null);
       setPendingSectionIdx(null);
       clearGenerationResult();
@@ -750,9 +906,106 @@ export default function WritePage({ uid }: { uid: string }) {
 
   const isPodcastMode = writeMode === 'podcast';
   const stageLabels = isPodcastMode ? PODCAST_STAGE_LABEL : ARTICLE_STAGE_LABEL;
+  const activeWorkflowState: WorkflowState =
+    docState.workflowState ?? DEFAULT_WORKFLOW_STATE;
   const hasDraftText =
     (docState.stage === 'draft' || docState.stage === 'final') &&
     docState.text.trim().length > 0;
+  const isPolishedOrPodcastReady =
+    activeWorkflowState === 'polished' ||
+    activeWorkflowState === 'podcastReady' ||
+    docState.stage === 'final';
+  const podcastEstimate = useMemo(
+    () => estimateTtsCalls(docState.text),
+    [docState.text]
+  );
+  const podcastDurationLabel = useMemo(
+    () =>
+      formatEstimatedDurationVi(
+        estimatePodcastDurationSec(podcastEstimate.words)
+      ),
+    [podcastEstimate.words]
+  );
+
+  const handleLaunchPodcastCreation = () => {
+    if (!online) {
+      showToast('Đang ngoại tuyến. Cần kết nối mạng để tạo Podcast.', 'warning');
+      return;
+    }
+    setArticlePodcastOpen(true);
+    setPodcastAutoStartNonce((prev) => prev + 1);
+    window.setTimeout(() => {
+      podcastSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 80);
+  };
+
+  const handleOpenQuickCreate = () => {
+    if (isCurrentDocStreaming) {
+      showToast('Đang có lượt tạo văn bản. Hãy dừng hoặc chờ hoàn tất.', 'warning');
+      return;
+    }
+    // Start a fresh document id if current article already has generated text so we don't overwrite it.
+    if (docState.text.trim().length > 0 || docState.podcast?.audioId) {
+      startFreshDoc('article');
+    }
+    setQuickCreateOpen(true);
+  };
+
+  const handleWorkflowSyncProgress = useCallback(
+    (payload: WorkflowSyncPayload) => {
+      updateEditable((prev) => ({
+        ...prev,
+        title: payload.title !== undefined ? payload.title : prev.title,
+        idea: payload.idea !== undefined ? payload.idea : prev.idea,
+        genreId: payload.genreId ?? prev.genreId,
+        styleId: payload.styleId ?? prev.styleId,
+        outline: payload.outline !== undefined ? payload.outline : prev.outline,
+        text: payload.text !== undefined ? payload.text : prev.text,
+        workflowState: payload.workflowState,
+        aiHistory:
+          payload.aiHistory.length > 0
+            ? payload.aiHistory.slice(-MAX_AI_HISTORY)
+            : prev.aiHistory,
+        stage:
+          payload.workflowState === 'podcastReady' ||
+          payload.workflowState === 'polished'
+            ? 'final'
+            : payload.workflowState === 'draft'
+              ? 'draft'
+              : payload.workflowState === 'outline'
+                ? 'outline'
+                : prev.stage,
+      }));
+    },
+    [updateEditable]
+  );
+
+  const handleWorkflowAcceptResult = useCallback(
+    (payload: WorkflowAcceptPayload) => {
+      updateEditable((prev) => ({
+        ...prev,
+        kind: 'article',
+        title: payload.title || prev.title,
+        idea: payload.idea,
+        genreId: payload.genreId,
+        styleId: payload.styleId,
+        outline: payload.outline,
+        outlineCandidate: '',
+        text: payload.text,
+        textCandidate: '',
+        stage: 'final',
+        workflowState: payload.workflowState,
+        aiHistory: payload.aiHistory.slice(-MAX_AI_HISTORY),
+      }));
+      setWriteMode('article');
+      void syncControllerRef.current?.flush().catch(() => {});
+      showToast('Đã chấp nhận bài viết và lưu vào bản nháp.', 'success');
+    },
+    [updateEditable, showToast]
+  );
 
   const ideaStepCard = (
     <div className="space-y-4">
@@ -762,7 +1015,7 @@ export default function WritePage({ uid }: { uid: string }) {
       >
         <div className="space-y-4">
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               {isPodcastMode
                 ? 'Tiêu đề tập Podcast (tùy chọn — AI có thể gợi ý khi lập dàn ý)'
                 : 'Tiêu đề bài viết (tùy chọn — AI có thể gợi ý khi lập dàn ý)'}
@@ -779,7 +1032,7 @@ export default function WritePage({ uid }: { uid: string }) {
                   ? 'Ví dụ: Chuyện lửa trại — Lần đầu làm Đội trưởng Thiếu đoàn'
                   : 'Ví dụ: Thiếu đoàn Sóng Xanh dựng bếp dã ngoại dưới mưa'
               }
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] font-article-title focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] font-article-title focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
@@ -787,15 +1040,15 @@ export default function WritePage({ uid }: { uid: string }) {
             <div className="flex items-center justify-between gap-2 mb-1">
               <label
                 htmlFor="write-idea-input"
-                className="text-sm font-medium text-[#1F1535]"
+                className="text-sm font-medium text-[var(--color-ink)]"
               >
                 Ý tưởng / Sự việc / Ghi chép thực tế
               </label>
               <span
                 className={`text-xs tabular-nums ${
                   docState.idea.length > 460
-                    ? 'text-[#C42F1C] font-semibold'
-                    : 'text-[#5A5A5A]'
+                    ? 'text-[#B42A1B] dark:text-[#FF8A7A] font-semibold'
+                    : 'text-[var(--color-muted)]'
                 }`}
               >
                 {docState.idea.length}/500
@@ -810,14 +1063,14 @@ export default function WritePage({ uid }: { uid: string }) {
                 updateEditable((prev) => ({ ...prev, idea: e.target.value }))
               }
               placeholder="Ghi ngắn gọn ai, làm gì, khi nào, ở đâu, chi tiết đắt hoặc điều bạn muốn nhắn gửi…"
-              className="w-full px-3 py-2.5 rounded-[12px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full px-3 py-2.5 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </div>
 
           {quickSampleIdeas.length > 0 ? (
-            <div className="pt-2 border-t border-[#999999]/20 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5A5A5A]">
-                <Lightbulb className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+            <div className="pt-2 border-t border-[var(--color-hairline)] space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-muted)]">
+                <Lightbulb className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                 <span>
                   Gợi ý mẫu nhanh ({selectedGenre?.name ?? 'theo thể loại'}) — chạm để điền vào ô ý tưởng
                 </span>
@@ -850,12 +1103,12 @@ export default function WritePage({ uid }: { uid: string }) {
         ) : (
           <div className="space-y-4">
             <div className="space-y-3">
-              <p className="text-sm font-semibold text-[#1F1535]">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
                 Thể loại ({genres.length})
               </p>
               {genresByGroup.map((group) => (
                 <div key={group.groupName} className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[#5A5A5A]">
+                  <p className="text-xs font-semibold text-[var(--color-muted)]">
                     {group.groupName}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -877,12 +1130,12 @@ export default function WritePage({ uid }: { uid: string }) {
                 </div>
               ))}
               {selectedGenre?.purpose ? (
-                <div className="p-3 rounded-[10px] bg-[#F4EEF9] text-xs text-[#1F1535] space-y-1">
+                <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-xs text-[var(--color-ink)] space-y-1">
                   <p>
                     <strong>Mục đích:</strong> {selectedGenre.purpose}
                   </p>
                   {selectedGenre.lengthGuide ? (
-                    <p className="text-[#5A5A5A]">
+                    <p className="text-[var(--color-muted)]">
                       <strong>Độ dài:</strong> {selectedGenre.lengthGuide}
                     </p>
                   ) : null}
@@ -890,8 +1143,8 @@ export default function WritePage({ uid }: { uid: string }) {
               ) : null}
             </div>
 
-            <div className="pt-2 border-t border-[#999999]/20 space-y-2.5">
-              <p className="text-sm font-semibold text-[#1F1535]">
+            <div className="pt-2 border-t border-[var(--color-hairline)] space-y-2.5">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
                 Giọng điệu ({styles.length})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -911,7 +1164,7 @@ export default function WritePage({ uid }: { uid: string }) {
                 ))}
               </div>
               {selectedStyle?.soul ? (
-                <p className="text-xs text-[#5A5A5A] bg-[#F4EEF9] px-3 py-2 rounded-[10px]">
+                <p className="text-xs text-[var(--color-muted)] bg-[var(--bg-subtle)] px-3 py-2 rounded-[10px]">
                   <strong>Cái hồn {selectedStyle.code}:</strong> {selectedStyle.soul}
                 </p>
               ) : null}
@@ -925,11 +1178,16 @@ export default function WritePage({ uid }: { uid: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-bold text-[#1F1535]">
-            {isPodcastMode ? 'Làm Podcast' : 'Viết bài'}
-          </h1>
-          <p className="text-sm text-[#5A5A5A] mt-0.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">
+              {isPodcastMode ? 'Làm Podcast' : 'Viết bài'}
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#245C36]/10 text-[#245C36] dark:text-[#7CD196] text-xs font-semibold whitespace-nowrap">
+              {WORKFLOW_STATE_META[activeWorkflowState].label}
+            </span>
+          </div>
+          <p className="text-sm text-[var(--color-muted)] mt-0.5">
             {isPodcastMode
               ? 'Từ ý tưởng thô đến dàn ý, kịch bản nói và âm thanh Podcast Hướng đạo Việt Nam.'
               : 'Từ ý tưởng thô đến dàn ý mạch lạc và bản thảo chuẩn Hướng đạo Việt Nam.'}
@@ -952,6 +1210,17 @@ export default function WritePage({ uid }: { uid: string }) {
           </Button>
         </div>
       </div>
+
+      {!isPodcastMode ? (
+        <Button
+          variant="primary"
+          onClick={handleOpenQuickCreate}
+          className="w-full min-h-[52px] text-[15px] shadow-sm"
+        >
+          <Sparkles className="w-5 h-5 text-[#E8B931]" aria-hidden="true" />
+          <span>Tạo bài mới</span>
+        </Button>
+      ) : null}
 
       <DraftReview
         mode={writeMode}
@@ -1015,6 +1284,7 @@ export default function WritePage({ uid }: { uid: string }) {
         onCopyFinal={() => void handleCopyFinal()}
         onStopGeneration={() => void stopGeneration()}
         onRetryGeneration={() => void retryLastGeneration()}
+        onKeepPartial={handleKeepPartial}
         online={online}
         canGenerateOutline={
           docState.idea.trim().length > 0 || docState.title.trim().length > 0
@@ -1026,47 +1296,78 @@ export default function WritePage({ uid }: { uid: string }) {
         defaultVoicePresetId={docState.podcast?.voicePresetId || defaultVoicePresetId}
         castOverrides={castOverrides}
         onCastOverrideChange={handleCastOverrideChange}
+        activeSectionIdx={pendingSectionIdx}
       />
 
       {hasDraftText ? (
-        isPodcastMode || articlePodcastOpen ? (
-          <AudioPlayerCard
-            uid={uid}
-            contentId={contentId}
-            title={docState.title}
-            text={docState.text}
-            genreId={docState.genreId}
-            styleId={docState.styleId}
-            mode={writeMode}
-            savedPodcast={docState.podcast}
-            audioTextAt={docState.textUpdatedAt}
-            castOverrides={castOverrides}
-            online={online}
-            onApplyCastRecommendations={(nextOverrides) => {
-              setCastOverrides(nextOverrides);
-              saveLocalCastOverrides(contentId, nextOverrides);
-            }}
-            onPodcastUpdated={(nextPodcast) => {
-              updateEditable((prev) => ({
-                ...prev,
-                podcast: nextPodcast,
-              }));
-            }}
-          />
-        ) : (
-          <Card
-            title="Chuyển bài viết thành Podcast"
-            subtitle="Đọc nguyên văn bài viết hiện có bằng giọng đọc Podcast (không đổi văn bản bài viết, tự áp dụng từ điển cách đọc)."
-          >
-            <Button
-              variant="primary"
-              onClick={() => setArticlePodcastOpen(true)}
+        <div ref={podcastSectionRef} className="scroll-mt-4">
+          {isPodcastMode || articlePodcastOpen ? (
+            <AudioPlayerCard
+              uid={uid}
+              contentId={contentId}
+              title={docState.title}
+              text={docState.text}
+              genreId={docState.genreId}
+              styleId={docState.styleId}
+              mode={writeMode}
+              savedPodcast={docState.podcast}
+              audioTextAt={docState.textUpdatedAt}
+              castOverrides={castOverrides}
+              online={online}
+              autoStartNonce={podcastAutoStartNonce}
+              onApplyCastRecommendations={(nextOverrides) => {
+                setCastOverrides(nextOverrides);
+                saveLocalCastOverrides(contentId, nextOverrides);
+              }}
+              onPodcastUpdated={(nextPodcast) => {
+                updateEditable((prev) => ({
+                  ...prev,
+                  podcast: nextPodcast,
+                  workflowState: nextPodcast
+                    ? 'podcastReady'
+                    : prev.workflowState,
+                }));
+              }}
+            />
+          ) : (
+            <Card
+              title={
+                activeWorkflowState === 'podcastReady'
+                  ? 'Sẵn sàng chuyển sang Podcast'
+                  : 'Chuyển bài viết thành Podcast'
+              }
+              subtitle="Tự động chia đoạn tối ưu bằng giọng đọc MP3 CBR 48 kbps (áp dụng từ điển cách đọc, không sửa văn bản gốc)."
             >
-              <Headphones className="w-4 h-4" aria-hidden="true" />
-              Tạo Podcast
-            </Button>
-          </Card>
-        )
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink)]">
+                  {isPolishedOrPodcastReady ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#245C36]/10 text-[#245C36] dark:text-[#7CD196] font-semibold">
+                      {WORKFLOW_STATE_META[activeWorkflowState].label}
+                    </span>
+                  ) : null}
+                  {podcastEstimate.calls > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[#245C36] dark:text-[#7CD196] font-semibold tabular-nums">
+                      ≈ {podcastEstimate.calls} lượt TTS · {podcastDurationLabel}
+                    </span>
+                  ) : null}
+                </div>
+                <Button
+                  variant="primary"
+                  disabled={!online || podcastEstimate.calls === 0}
+                  onClick={handleLaunchPodcastCreation}
+                  className="w-full min-h-[52px] text-[15px] shadow-sm"
+                >
+                  <Headphones className="w-5 h-5 text-[#E8B931]" aria-hidden="true" />
+                  <span>
+                    {podcastEstimate.calls > 0
+                      ? `Tạo Podcast (≈ ${podcastEstimate.calls} lượt TTS · ${podcastDurationLabel})`
+                      : 'Tạo Podcast'}
+                  </span>
+                </Button>
+              </div>
+            </Card>
+          )}
+        </div>
       ) : null}
 
       <Card
@@ -1083,8 +1384,8 @@ export default function WritePage({ uid }: { uid: string }) {
             <Skeleton className="h-12 w-full" />
           </div>
         ) : visibleRecentItems.length === 0 ? (
-          <div className="flex items-start gap-2.5 text-sm text-[#5A5A5A] py-1">
-            <Sparkles className="w-4 h-4 text-[#622599] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 text-sm text-[var(--color-muted)] py-1">
+            <Sparkles className="w-4 h-4 text-[#245C36] dark:text-[#7CD196] shrink-0 mt-0.5" aria-hidden="true" />
             <p>
               {isPodcastMode
                 ? 'Chưa có tập Podcast nào được lưu. Khi bạn nhập ý tưởng hoặc tạo kịch bản, bản nháp sẽ tự lưu cục bộ và đồng bộ lên tài khoản.'
@@ -1103,34 +1404,55 @@ export default function WritePage({ uid }: { uid: string }) {
                   onClick={() => void handleLoadRecent(item)}
                   className={`w-full min-h-[44px] p-3 rounded-[12px] border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#622599] bg-[#F4EEF9]'
-                      : 'border-[#999999]/25 bg-white hover:bg-[#F4EEF9]/60'
+                      ? 'border-[#245C36] bg-[var(--bg-subtle)]'
+                      : 'border-[var(--color-hairline)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#1F1535] truncate">
+                    <p className="text-sm font-semibold text-[var(--color-ink)] truncate">
                       {item.title ||
                         (isPodcastMode
                           ? 'Tập podcast chưa đặt tên'
                           : 'Bài viết chưa đặt tên')}
                     </p>
-                    <p className="text-xs text-[#5A5A5A] mt-0.5 flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-[var(--color-muted)] mt-0.5 flex flex-wrap items-center gap-2">
                       <span>{stageLabels[item.stage]}</span>
                       {item.podcast?.audioId ? (
-                        <span className="text-[#622599] font-medium">
+                        <span className="text-[#245C36] dark:text-[#7CD196] font-medium">
                           • Có audio
                         </span>
                       ) : null}
                       {dateLabel ? <span>• {dateLabel}</span> : null}
                     </p>
                   </div>
-                  <History className="w-4 h-4 text-[#622599] shrink-0" aria-hidden="true" />
+                  <History className="w-4 h-4 text-[#245C36] dark:text-[#7CD196] shrink-0" aria-hidden="true" />
                 </button>
               );
             })}
           </div>
         )}
       </Card>
+
+      {quickCreateOpen ? (
+        <QuickCreateFlow
+          open={quickCreateOpen}
+          onClose={() => setQuickCreateOpen(false)}
+          contentId={contentId}
+          initialTitle={docState.title}
+          initialIdea={docState.idea}
+          initialGenreId={docState.genreId}
+          initialStyleId={docState.styleId}
+          initialWorkflowState={activeWorkflowState}
+          genres={genres}
+          styles={styles}
+          profile={profile}
+          glossary={glossary}
+          pronunciation={pronunciation}
+          online={online}
+          onSyncProgress={handleWorkflowSyncProgress}
+          onAcceptResult={handleWorkflowAcceptResult}
+        />
+      ) : null}
     </div>
   );
 }

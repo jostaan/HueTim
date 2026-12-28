@@ -10,6 +10,7 @@ import { keyRouter } from './server/routes/key.ts';
 import { metaRouter } from './server/routes/meta.ts';
 import { textRouter } from './server/routes/text.ts';
 import { ttsRouter } from './server/routes/tts.ts';
+import { workflowRouter } from './server/routes/workflow.ts';
 import { getAllowedEmails } from './server/utils/allowlist.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,7 @@ async function startServer(): Promise<void> {
   app.use('/api/text', textRouter);
   app.use('/api/tts', ttsRouter);
   app.use('/api/jobs', jobsRouter);
+  app.use('/api/workflow', workflowRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Không tìm thấy endpoint API yêu cầu.' });

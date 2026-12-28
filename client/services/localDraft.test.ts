@@ -1,12 +1,12 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import {
-  clearLocalDraft,
   DraftSyncController,
   readLocalDraft,
+  saveLocalDraft,
 } from './localDraft.ts';
 
-function createMockStorage(): Storage {
+function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
   return {
     get length() {
@@ -16,7 +16,7 @@ function createMockStorage(): Storage {
       map.clear();
     },
     getItem(key: string) {
-      return map.has(key) ? (map.get(key) ?? null) : null;
+      return map.get(key) ?? null;
     },
     key(index: number) {
       return Array.from(map.keys())[index] ?? null;
@@ -30,68 +30,53 @@ function createMockStorage(): Storage {
   };
 }
 
-test('DraftSyncController preserves local draft and forwards background error without unhandled rejection', async () => {
+test('DraftSyncController retains dirty flag and localStorage copy when remote sync fails', async () => {
   const prevStorage = (globalThis as { localStorage?: Storage }).localStorage;
-  (globalThis as { localStorage?: Storage }).localStorage = createMockStorage();
-
-  const errors: unknown[] = [];
-  let controller: DraftSyncController<{ title: string }> | null = null;
+  (globalThis as { localStorage?: Storage }).localStorage = createMemoryStorage();
 
   try {
-    controller = new DraftSyncController<{ title: string }>(
-      'cnt_test_bg_err',
+    let attempts = 0;
+    let shouldFail = true;
+    const controller = new DraftSyncController<{ text: string }>(
+      'cnt_sync_fail_1',
       async () => {
-        throw new Error('sync failed');
-      },
-      (err) => {
-        errors.push(err);
+        attempts += 1;
+        if (shouldFail) {
+          throw new Error('network error');
+        }
       }
     );
 
-    controller.scheduleSave({ title: 'Bản nháp thử' });
-    const saved = readLocalDraft<{ title: string }>('cnt_test_bg_err');
-    assert.equal(saved?.data.title, 'Bản nháp thử');
+    controller.scheduleSave({ text: 'Bản nháp quan trọng' });
+    await assert.rejects(() => controller.flush(), /network error/);
+    assert.equal(attempts, 1);
 
-    await assert.rejects(() => controller!.flush(), /sync failed/);
-    const keptAfterFail = readLocalDraft<{ title: string }>('cnt_test_bg_err');
-    assert.equal(keptAfterFail?.data.title, 'Bản nháp thử');
-    assert.equal(errors.length, 0);
+    // Local draft MUST still be preserved after failed cloud sync
+    const saved = readLocalDraft<{ text: string }>('cnt_sync_fail_1');
+    assert.equal(saved?.data.text, 'Bản nháp quan trọng');
+
+    // Subsequent flush retries because dirty was restored to true
+    shouldFail = false;
+    await controller.flush();
+    assert.equal(attempts, 2);
+    assert.equal(readLocalDraft('cnt_sync_fail_1'), null);
+
+    controller.dispose();
   } finally {
-    controller?.dispose();
-    clearLocalDraft('cnt_test_bg_err');
-    if (prevStorage) {
-      (globalThis as { localStorage?: Storage }).localStorage = prevStorage;
-    } else {
-      delete (globalThis as { localStorage?: Storage }).localStorage;
-    }
+    (globalThis as { localStorage?: Storage }).localStorage = prevStorage;
   }
 });
 
-test('DraftSyncController clears local draft after successful flush', async () => {
+test('saveLocalDraft and readLocalDraft round-trip cleanly', () => {
   const prevStorage = (globalThis as { localStorage?: Storage }).localStorage;
-  (globalThis as { localStorage?: Storage }).localStorage = createMockStorage();
-
-  const synced: Array<{ title: string }> = [];
-  const controller = new DraftSyncController<{ title: string }>(
-    'cnt_test_ok',
-    async (data) => {
-      synced.push(data);
-    }
-  );
+  (globalThis as { localStorage?: Storage }).localStorage = createMemoryStorage();
 
   try {
-    controller.scheduleSave({ title: 'Bài hoàn chỉnh' });
-    await controller.flush();
-    assert.equal(synced.length, 1);
-    assert.equal(synced[0].title, 'Bài hoàn chỉnh');
-    assert.equal(readLocalDraft('cnt_test_ok'), null);
+    saveLocalDraft('cnt_rt_1', { outline: '1. Mở đầu', text: 'Nội dung' });
+    const loaded = readLocalDraft<{ outline: string; text: string }>('cnt_rt_1');
+    assert.equal(loaded?.data.outline, '1. Mở đầu');
+    assert.equal(loaded?.data.text, 'Nội dung');
   } finally {
-    controller.dispose();
-    clearLocalDraft('cnt_test_ok');
-    if (prevStorage) {
-      (globalThis as { localStorage?: Storage }).localStorage = prevStorage;
-    } else {
-      delete (globalThis as { localStorage?: Storage }).localStorage;
-    }
+    (globalThis as { localStorage?: Storage }).localStorage = prevStorage;
   }
 });

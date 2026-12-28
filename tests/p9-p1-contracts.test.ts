@@ -34,12 +34,19 @@ import {
 test('P9-B: AI contract constants match P1 and Text/TTS services stay decoupled', () => {
   assert.deepEqual(
     TEXT_CHAIN.map((m) => m.model),
-    ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+    [
+      'gemini-helium',
+      'gemini-4-hydrogen',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-3.5-flash-lite',
+    ]
   );
   assert.equal(TEXT_CHAIN[0].thinkingLevel, 'MEDIUM');
-  assert.equal(TEXT_CHAIN[1].thinkingLevel, undefined);
+  assert.equal(TEXT_CHAIN[1].thinkingLevel, 'MEDIUM');
   assert.equal(TEXT_CHAIN[2].thinkingLevel, undefined);
   assert.equal(TEXT_CHAIN[3].thinkingLevel, undefined);
+  assert.equal(TEXT_CHAIN[4].thinkingLevel, undefined);
 
   assert.deepEqual(
     [...TTS_CHAIN],
@@ -60,6 +67,7 @@ test('P9-B: AI contract constants match P1 and Text/TTS services stay decoupled'
   assert.ok(MAX_OUTPUT_TOKENS.draft >= 1024);
   assert.ok(MAX_OUTPUT_TOKENS.suggest >= 1024);
   assert.ok(MAX_OUTPUT_TOKENS.recommend >= 1024);
+  assert.equal(REQUIRED_GEMINI_MODELS.includes('gemini-helium'), true);
   assert.equal(REQUIRED_GEMINI_MODELS.includes('gemini-4-hydrogen'), true);
   assert.equal(REQUIRED_GEMINI_MODELS.includes('gemini-3.8-flash-tts'), true);
 
@@ -95,11 +103,11 @@ test('P9-B: ALLOW_SYSTEM_KEY_FALLBACK toggle & candidate matrix order', () => {
     systemKey: 'AIzaSys999999999999',
   });
   assert.equal(withSys[0].keySlot, 1);
-  assert.equal(withSys[0].model, 'gemini-4-hydrogen');
+  assert.equal(withSys[0].model, 'gemini-helium');
   assert.equal(withSys[1].keySlot, 2);
-  assert.equal(withSys[1].model, 'gemini-4-hydrogen');
+  assert.equal(withSys[1].model, 'gemini-helium');
   assert.equal(withSys.some((c) => c.isSystem), true);
-  assert.equal(withSys[8].isSystem, true);
+  assert.equal(withSys[TEXT_CHAIN.length * 2].isSystem, true);
 
   const withoutSys = buildCandidateList({
     personalKeys: ['AIzaPers111111111111'],
@@ -113,6 +121,7 @@ test('P9-B: ALLOW_SYSTEM_KEY_FALLBACK toggle & candidate matrix order', () => {
 test('P9-B: Error policy handles 401/403 invalid key, 429 1h cooldown, 503 retries+2m cooldown, 400 non-fallback, mid-stream cut', async () => {
   assert.equal(classifyGeminiError(new Error('401 API_KEY_INVALID')).kind, 'key_invalid');
   assert.equal(classifyGeminiError(new Error('429 RESOURCE_EXHAUSTED')).kind, 'quota');
+  assert.equal(classifyGeminiError(new Error('404 NOT_FOUND')).kind, 'model_unavailable');
   assert.equal(classifyGeminiError(new Error('503 Service Unavailable')).kind, 'transient');
   assert.equal(classifyGeminiError(new Error('400 INVALID_ARGUMENT')).kind, 'request');
 
@@ -155,7 +164,7 @@ test('P9-B: Error policy handles 401/403 invalid key, 429 1h cooldown, 503 retri
       now += ms;
     },
     streamFn: async function* ({ candidate }) {
-      if (candidate.keySlot === 1 && candidate.model === 'gemini-4-hydrogen') {
+      if (candidate.keySlot === 1 && candidate.model === 'gemini-helium') {
         throw new Error('503 Service Unavailable');
       }
       yield 'Thành công sau chuyển khóa.';
@@ -172,7 +181,7 @@ test('P9-B: Error policy handles 401/403 invalid key, 429 1h cooldown, 503 retri
         personalKeys: ['AIzaPers111111111111'],
         allowSystemFallback: false,
       })[0].cooldownId,
-      'gemini-4-hydrogen',
+      'gemini-helium',
       now
     ),
     true

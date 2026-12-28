@@ -59,13 +59,17 @@ export interface HealthResponse {
 export interface ServerJobResponse {
   id: string;
   contentId: string;
-  task: 'outline' | 'draft' | 'section' | 'script';
+  task: 'outline' | 'draft' | 'section' | 'script' | 'workflow';
   status: 'running' | 'done' | 'error' | 'interrupted' | 'cancelled';
   partialText: string;
   result: string;
   model: string | null;
   keySlot: number | 'sys' | null;
   usedSystemFallback: boolean;
+  workflowState?: string | null;
+  step?: string | null;
+  metadata?: Record<string, unknown> | null;
+  aiHistory?: unknown[] | null;
   errorCode: string | null;
   errorMessage: string | null;
   retryable: boolean;

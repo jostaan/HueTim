@@ -159,6 +159,16 @@ export default function App() {
   );
 
   useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('huetim_theme_v1');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    } catch {
+      // Ignore storage access errors
+    }
     initGlobalErrorLogging();
     void testFirestoreConnection();
 
@@ -215,7 +225,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-[100dvh] bg-[#F4EEF9] flex items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-[var(--bg-page)] flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           <Card>
             <div className="space-y-3">

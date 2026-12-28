@@ -494,10 +494,10 @@ export default function GlossaryPage({
       >
         {!embedded ? (
           <div>
-            <h1 className="text-[22px] font-bold text-[#1F1535]">
+            <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">
               Từ điển &amp; Thuật ngữ
             </h1>
-            <p className="text-sm text-[#5A5A5A] mt-1">
+            <p className="text-sm text-[var(--color-muted)] mt-1">
               Tra cứu thuật ngữ chuẩn Hướng đạo Việt Nam và thiết lập cách đọc riêng cho Podcast.
             </p>
           </div>
@@ -550,7 +550,7 @@ export default function GlossaryPage({
         >
           <div className="relative mb-4">
             <Search
-              className="w-5 h-5 text-[#5A5A5A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-5 h-5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -559,7 +559,7 @@ export default function GlossaryPage({
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Tìm thuật ngữ (có dấu hoặc không dấu, ví dụ: doi truong, hang doi)…"
               aria-label="Tìm thuật ngữ Hướng đạo"
-              className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </div>
 
@@ -597,7 +597,7 @@ export default function GlossaryPage({
               }
             />
           ) : (
-            <div className="divide-y divide-[#999999]/20">
+            <div className="divide-y divide-[var(--color-hairline)]">
               {filteredItems.map((item) => (
                 <article
                   key={item.id}
@@ -605,21 +605,21 @@ export default function GlossaryPage({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-[#1F1535]">
+                      <h2 className="text-base font-semibold text-[var(--color-ink)]">
                         {item.term}
                       </h2>
                       {item.verified ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#2E7527]">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#245C36] dark:text-[#7CD196]">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Đã đối chiếu</span>
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-sm text-[#1F1535] mt-1 leading-relaxed">
+                    <p className="text-sm text-[var(--color-ink)] mt-1 leading-relaxed">
                       {item.definition}
                     </p>
                     {item.usage || item.source ? (
-                      <p className="text-xs text-[#5A5A5A] mt-1.5">
+                      <p className="text-xs text-[var(--color-muted)] mt-1.5">
                         {[item.usage, item.source].filter(Boolean).join(' · ')}
                       </p>
                     ) : null}
@@ -652,7 +652,7 @@ export default function GlossaryPage({
           )}
 
           {hasMore ? (
-            <div className="mt-4 pt-3 border-t border-[#999999]/20 flex justify-center">
+            <div className="mt-4 pt-3 border-t border-[var(--color-hairline)] flex justify-center">
               <Button
                 variant="ghost"
                 onClick={() => setLimitCount((prev) => prev + LIST_PAGE_SIZE)}
@@ -680,7 +680,7 @@ export default function GlossaryPage({
         >
           <div className="relative mb-4">
             <Search
-              className="w-5 h-5 text-[#5A5A5A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-5 h-5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -689,7 +689,7 @@ export default function GlossaryPage({
               onChange={(e) => setPronSearchText(e.target.value)}
               placeholder="Tìm từ viết tắt hoặc cách đọc…"
               aria-label="Tìm mục cách đọc Podcast"
-              className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </div>
 
@@ -725,7 +725,7 @@ export default function GlossaryPage({
               }
             />
           ) : (
-            <div className="divide-y divide-[#999999]/20">
+            <div className="divide-y divide-[var(--color-hairline)]">
               {indexedPronEntries.map(({ entry, idx }) => {
                 const isTesting = pronTestingKey === entry.term;
                 const isPlaying = pronPlayingKey === entry.term;
@@ -736,13 +736,13 @@ export default function GlossaryPage({
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="font-mono font-semibold px-2 py-0.5 rounded bg-[#F4EEF9] text-[#622599]">
+                        <span className="font-mono font-semibold px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[#245C36] dark:text-[#7CD196]">
                           {entry.term}
                         </span>
-                        <span className="text-[#5A5A5A]" aria-hidden="true">
+                        <span className="text-[var(--color-muted)]" aria-hidden="true">
                           →
                         </span>
-                        <span className="font-medium text-[#1F1535]">
+                        <span className="font-medium text-[var(--color-ink)]">
                           {entry.spoken}
                         </span>
                       </div>
@@ -805,7 +805,7 @@ export default function GlossaryPage({
       >
         <form id="glossary-form" onSubmit={handleSaveTerm} className="space-y-3">
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Thuật ngữ *
             </span>
             <input
@@ -815,12 +815,12 @@ export default function GlossaryPage({
               value={form.term}
               onChange={(e) => setForm((f) => ({ ...f, term: e.target.value }))}
               placeholder="Ví dụ: Hàng đội (Patrol System)"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Định nghĩa / Giải thích *
             </span>
             <textarea
@@ -831,12 +831,12 @@ export default function GlossaryPage({
               onChange={(e) =>
                 setForm((f) => ({ ...f, definition: e.target.value }))
               }
-              className="w-full px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Phạm vi / Cách dùng
             </span>
             <input
@@ -845,12 +845,12 @@ export default function GlossaryPage({
               value={form.usage}
               onChange={(e) => setForm((f) => ({ ...f, usage: e.target.value }))}
               placeholder="Ví dụ: Phương pháp và chương trình"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Nguồn đối chiếu
             </span>
             <input
@@ -861,7 +861,7 @@ export default function GlossaryPage({
                 setForm((f) => ({ ...f, source: e.target.value }))
               }
               placeholder="Ví dụ: Tài liệu HĐVN"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
@@ -872,9 +872,9 @@ export default function GlossaryPage({
               onChange={(e) =>
                 setForm((f) => ({ ...f, verified: e.target.checked }))
               }
-              className="w-5 h-5 accent-[#622599]"
+              className="w-5 h-5 accent-[#245C36]"
             />
-            <span className="text-sm text-[#1F1535]">
+            <span className="text-sm text-[var(--color-ink)]">
               Đã xác nhận chuẩn theo tài liệu HĐVN
             </span>
           </label>
@@ -917,7 +917,7 @@ export default function GlossaryPage({
           </>
         }
       >
-        <p className="text-sm text-[#1F1535]">
+        <p className="text-sm text-[var(--color-ink)]">
           Bạn có chắc muốn xóa thuật ngữ{' '}
           <strong>{deleteTarget?.term}</strong> khỏi từ điển cá nhân?
         </p>
@@ -935,7 +935,7 @@ export default function GlossaryPage({
       >
         <form onSubmit={handleSavePronEntry} className="space-y-3">
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Từ hoặc cụm từ trong bài (phân biệt chữ HOA/thường) *
             </span>
             <input
@@ -947,12 +947,12 @@ export default function GlossaryPage({
                 setPronForm((f) => ({ ...f, term: e.target.value }))
               }
               placeholder="Ví dụ: HĐVN"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
           <label className="block">
-            <span className="block text-sm font-medium text-[#1F1535] mb-1">
+            <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
               Đọc thành (văn bản gửi TTS) *
             </span>
             <input
@@ -964,11 +964,11 @@ export default function GlossaryPage({
                 setPronForm((f) => ({ ...f, spoken: e.target.value }))
               }
               placeholder="Ví dụ: Hướng đạo Việt Nam"
-              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
             />
           </label>
 
-          <p className="text-xs text-[#5A5A5A]">
+          <p className="text-xs text-[var(--color-muted)]">
             Chỉ áp dụng đúng nguyên từ (không thay nửa từ) và chỉ dùng khi tạo âm thanh Podcast. Văn bản gốc lưu giữ nguyên.
           </p>
 
@@ -1010,7 +1010,7 @@ export default function GlossaryPage({
           </>
         }
       >
-        <p className="text-sm text-[#1F1535]">
+        <p className="text-sm text-[var(--color-ink)]">
           Bạn có chắc muốn xóa quy tắc đọc{' '}
           <strong>
             {pronDeleteIndex !== null

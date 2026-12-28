@@ -45,19 +45,19 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
   const displayError = authError || localError;
 
   return (
-    <div className="min-h-[100dvh] bg-[#F4EEF9] flex flex-col justify-between px-3 py-6">
+    <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--color-ink)] flex flex-col justify-between px-4 py-8">
       <main className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md">
-          <div className="text-center mb-6">
+          <div className="text-center mb-7">
             <img
               src="/icon.svg"
               alt={APP_NAME}
-              className="w-16 h-16 mx-auto rounded-[16px] shadow-md mb-4"
+              className="w-16 h-16 mx-auto rounded-[16px] shadow-md mb-4 ring-1 ring-[var(--color-hairline)]"
             />
-            <h1 className="font-article-title text-[28px] font-bold text-[#622599] leading-tight">
+            <h1 className="font-article-title text-[30px] font-bold text-[#245C36] dark:text-[#7CD196] leading-tight">
               {APP_NAME}
             </h1>
-            <p className="text-sm text-[#5A5A5A] mt-2">
+            <p className="text-sm text-[var(--color-muted)] mt-2.5 leading-relaxed">
               Công cụ viết báo và làm podcast dành cho Hướng đạo Việt Nam
             </p>
           </div>
@@ -65,13 +65,13 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
           <Card>
             {inEmbeddedWebView ? (
               <div className="space-y-4">
-                <div className="flex items-start gap-3 p-3 rounded-[12px] bg-[#DD7500]/15 text-[#1F1535]">
+                <div className="flex items-start gap-3 p-3.5 rounded-[14px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/25 text-[var(--color-ink)]">
                   <ExternalLink
-                    className="w-5 h-5 text-[#8A5200] shrink-0 mt-0.5"
+                    className="w-5 h-5 text-[#8A5200] dark:text-[#F0B85A] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="text-sm leading-relaxed">
-                    <p className="font-semibold text-[#8A5200]">
+                    <p className="font-semibold text-[#8A5200] dark:text-[#F0B85A]">
                       Mở bằng Chrome hoặc Safari
                     </p>
                     <p className="mt-1">
@@ -83,7 +83,7 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
                 </div>
                 <Button
                   variant="primary"
-                  className="w-full"
+                  className="w-full min-h-[50px]"
                   onClick={handleCopyUrl}
                 >
                   <Copy className="w-4 h-4" aria-hidden="true" />
@@ -91,8 +91,8 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-[#1F1535] leading-relaxed">
+              <div className="space-y-5">
+                <p className="text-sm text-[var(--color-ink)] leading-relaxed">
                   Đăng nhập bằng tài khoản Google đã được cấp quyền để truy cập
                   tòa soạn và dữ liệu riêng của bạn.
                 </p>
@@ -100,7 +100,7 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
                 {displayError ? (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 p-3 rounded-[12px] bg-[#C42F1C]/10 border border-[#E23D28]/40 text-sm text-[#C42F1C]"
+                    className="flex items-start gap-2.5 p-3.5 rounded-[12px] bg-[#B42A1B]/10 border border-[#B42A1B]/35 text-sm text-[#B42A1B] dark:text-[#FF8A7A]"
                   >
                     <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{displayError}</span>
@@ -109,7 +109,7 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
 
                 <Button
                   variant="primary"
-                  className="w-full"
+                  className="w-full min-h-[50px] text-base"
                   loading={signingIn}
                   onClick={handleGoogleLogin}
                 >
@@ -122,7 +122,7 @@ export function LoginScreen({ authError }: { authError?: string | null }) {
         </div>
       </main>
 
-      <footer className="text-center text-xs text-[#5A5A5A] pt-6 pb-[env(safe-area-inset-bottom,0px)]">
+      <footer className="text-center text-xs text-[var(--color-muted)] pt-6 pb-[env(safe-area-inset-bottom,0px)] leading-relaxed">
         {FOOTER_TEXT}
       </footer>
     </div>

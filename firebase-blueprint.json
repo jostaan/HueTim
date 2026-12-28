@@ -17,6 +17,13 @@
         "textCandidate": { "type": "string", "maxLength": 60000 },
         "textUpdatedAt": { "type": "string" },
         "podcast": { "type": "object" },
+        "workflowState": {
+          "type": "string",
+          "enum": ["idea", "outline", "draft", "polished", "podcastReady"]
+        },
+        "aiHistory": {
+          "type": "array"
+        },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },

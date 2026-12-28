@@ -11,6 +11,7 @@ import { keyRouter } from '../server/routes/key.ts';
 import { metaRouter } from '../server/routes/meta.ts';
 import { textRouter } from '../server/routes/text.ts';
 import { ttsRouter } from '../server/routes/tts.ts';
+import { workflowRouter } from '../server/routes/workflow.ts';
 import {
   assertAllowedSourceUrl,
   FEED_SOURCES,
@@ -36,6 +37,7 @@ function createProductionLikeApp() {
   app.use('/api/text', textRouter);
   app.use('/api/tts', ttsRouter);
   app.use('/api/jobs', jobsRouter);
+  app.use('/api/workflow', workflowRouter);
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Không tìm thấy endpoint API yêu cầu.' });
   });
@@ -74,6 +76,11 @@ const PROTECTED_ENDPOINTS: ReadonlyArray<{
     method: 'POST',
     path: '/api/tts/segment',
     body: { contentId: 'c1', segmentIndex: 0, text: 'Xin chào' },
+  },
+  {
+    method: 'POST',
+    path: '/api/workflow/create',
+    body: { idea: 'Ý tưởng bài viết Hướng đạo mẫu để kiểm thử bảo mật' },
   },
 ];
 

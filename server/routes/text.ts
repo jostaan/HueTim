@@ -1,3 +1,4 @@
+import { ThinkingLevel } from '@google/genai';
 import { Router, type RequestHandler } from 'express';
 import { MAX_OUTPUT_TOKENS } from '../config/ai.ts';
 import { requireAuth } from '../middleware/auth.ts';
@@ -60,7 +61,7 @@ export function createTextRouter(deps: TextRouterDeps = {}): Router {
   const resilienceState = deps.resilienceState ?? defaultResilienceState;
   const getSystemKey =
     deps.getSystemKey ?? (() => process.env.GEMINI_API_KEY?.trim() ?? '');
-  const pingIntervalMs = deps.pingIntervalMs ?? 15_000;
+  const pingIntervalMs = deps.pingIntervalMs ?? 10_000;
   const activeRecommendUsers = new Set<string>();
 
   router.post(
@@ -142,6 +143,7 @@ export function createTextRouter(deps: TextRouterDeps = {}): Router {
           systemInstruction: prompt.systemInstruction,
           userPrompt: prompt.userPrompt,
           maxOutputTokens: prompt.maxOutputTokens,
+          thinkingLevelOverride: ThinkingLevel.LOW,
           signal: abortController.signal,
           state: resilienceState,
           streamFn: deps.streamFn,
@@ -209,6 +211,7 @@ export function createTextRouter(deps: TextRouterDeps = {}): Router {
             code: result.code,
             message: result.message,
             retryable: result.retryable,
+            partialText: failed?.partialText ?? '',
             keySlot: result.keySlot ?? failed?.keySlot ?? null,
             model: result.model ?? failed?.model ?? null,
           });
@@ -218,7 +221,7 @@ export function createTextRouter(deps: TextRouterDeps = {}): Router {
           error instanceof Error
             ? error.message
             : 'Lỗi hệ thống khi tạo nội dung.';
-        jobManager.failJob(job.id, {
+        const failed = jobManager.failJob(job.id, {
           code: 'UNEXPECTED_ERROR',
           message,
           retryable: true,
@@ -229,6 +232,7 @@ export function createTextRouter(deps: TextRouterDeps = {}): Router {
           code: 'UNEXPECTED_ERROR',
           message,
           retryable: true,
+          partialText: failed?.partialText ?? '',
         });
       } finally {
         clearInterval(pingTimer);

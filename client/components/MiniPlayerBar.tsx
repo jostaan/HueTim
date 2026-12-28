@@ -60,8 +60,8 @@ export function MiniPlayerBar({
     const heightValue = !hasActive
       ? '0px'
       : isMinimized
-        ? '48px'
-        : '54px';
+        ? '52px'
+        : '62px';
     document.documentElement.style.setProperty('--player-h', heightValue);
     return () => {
       document.documentElement.style.setProperty('--player-h', '0px');
@@ -88,13 +88,13 @@ export function MiniPlayerBar({
   return (
     <>
       {isMinimized ? (
-        <div className="fixed z-35 right-3 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] md:bottom-4 md:right-4">
-          <div className="inline-flex items-center gap-1 rounded-full bg-[#622599] text-white shadow-lg border border-white/20 px-1.5 py-0.5">
+        <div className="fixed z-35 right-3 bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-4 md:right-4">
+          <div className="inline-flex items-center gap-1 rounded-full bg-[#245C36] dark:bg-[#1E4F2E] text-white shadow-lg border border-white/15 px-1.5 py-0.5">
             <button
               type="button"
               onClick={toggleGlobalPlayPause}
               aria-label={snap.isPlaying ? 'Tạm dừng podcast' : 'Phát podcast'}
-              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-white/15 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-white/15 transition-colors cursor-pointer"
             >
               {state.loadingTrack ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -108,7 +108,7 @@ export function MiniPlayerBar({
             <button
               type="button"
               onClick={() => setGlobalPlayerMinimized(false)}
-              className="min-h-[44px] pr-2.5 flex items-center gap-1.5 text-xs font-semibold max-w-[160px] cursor-pointer"
+              className="min-h-[44px] pr-2.5 flex items-center gap-1.5 text-xs font-semibold max-w-[170px] cursor-pointer"
             >
               <span className="truncate">{title}</span>
               <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -118,22 +118,22 @@ export function MiniPlayerBar({
       ) : (
         <aside
           aria-label="Trình phát Podcast thu gọn"
-          className="fixed z-35 left-0 right-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] md:left-auto md:right-4 md:bottom-4 md:w-[400px] bg-white border-t md:border border-[#622599]/25 md:rounded-[14px] shadow-lg overflow-hidden"
+          className="fixed z-35 left-0 right-0 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] md:left-auto md:right-4 md:bottom-4 md:w-[410px] bg-[var(--bg-card)] border-t md:border border-[var(--color-hairline)] md:rounded-[16px] shadow-xl overflow-hidden"
         >
-          {/* Thin top progress strip */}
-          <div className="h-[3px] w-full bg-[#F4EEF9]">
+          {/* Progress strip */}
+          <div className="h-[4px] w-full bg-[var(--bg-subtle)]">
             <div
-              className="h-full bg-[#622599] transition-all duration-150"
+              className="h-full bg-[#245C36] dark:bg-[#49A668] transition-all duration-150"
               style={{ width: `${progressPct}%` }}
             />
           </div>
 
-          <div className="h-[50px] px-2 flex items-center gap-1.5">
+          <div className="h-[58px] px-2.5 flex items-center gap-2">
             <button
               type="button"
               onClick={toggleGlobalPlayPause}
               aria-label={snap.isPlaying ? 'Tạm dừng' : 'Tiếp tục phát'}
-              className="min-w-[44px] min-h-[44px] rounded-[10px] bg-[#622599] text-white flex items-center justify-center shrink-0 hover:bg-[#511E80] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[#245C36] dark:bg-[#3A8C55] text-white flex items-center justify-center shrink-0 hover:bg-[#1B4729] transition-colors cursor-pointer active:scale-95"
             >
               {state.loadingTrack ? (
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -148,12 +148,12 @@ export function MiniPlayerBar({
               type="button"
               onClick={() => setGlobalFullSheetOpen(true)}
               aria-label="Mở trình phát đầy đủ"
-              className="flex-1 min-w-0 min-h-[44px] px-1.5 flex flex-col justify-center text-left cursor-pointer"
+              className="flex-1 min-w-0 min-h-[44px] px-1 flex flex-col justify-center text-left cursor-pointer"
             >
-              <p className="text-sm font-semibold text-[#1F1535] truncate">
+              <p className="text-sm font-semibold text-[var(--color-ink)] truncate leading-snug">
                 {title}
               </p>
-              <p className="text-[11px] text-[#5A5A5A] tabular-nums truncate">
+              <p className="text-xs text-[var(--color-muted)] tabular-nums truncate">
                 {state.error
                   ? state.error
                   : state.loadingTrack
@@ -171,7 +171,7 @@ export function MiniPlayerBar({
               onClick={() => setGlobalPlayerMinimized(true)}
               aria-label="Ẩn thanh phát (vẫn tiếp tục phát)"
               title="Ẩn thanh phát"
-              className="min-w-[44px] min-h-[44px] rounded-[10px] text-[#5A5A5A] hover:bg-[#F4EEF9] flex items-center justify-center shrink-0 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-[10px] text-[var(--color-muted)] hover:bg-[var(--bg-subtle)] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
               <ChevronDown className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -181,7 +181,7 @@ export function MiniPlayerBar({
               onClick={closeAndFreeGlobalPlayer}
               aria-label="Đóng trình phát và dừng phát"
               title="Đóng trình phát"
-              className="min-w-[44px] min-h-[44px] rounded-[10px] text-[#5A5A5A] hover:bg-[#F4EEF9] hover:text-[#C42F1C] flex items-center justify-center shrink-0 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-[10px] text-[var(--color-muted)] hover:bg-[#B42A1B]/10 hover:text-[#B42A1B] dark:hover:text-[#FF8A7A] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -195,24 +195,26 @@ export function MiniPlayerBar({
         onClose={() => setGlobalFullSheetOpen(false)}
         title="Trình phát Podcast"
       >
-        <div className="space-y-4">
-          <div className="p-4 rounded-[14px] bg-[#F4EEF9] space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#622599]">
+        <div className="space-y-5">
+          <div className="p-4 rounded-[16px] bg-[var(--bg-subtle)] border border-[var(--color-hairline)] space-y-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#245C36] dark:text-[#7CD196]">
               <Headphones className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
                 {genreNameMap?.get(doc.genreId) ?? 'Podcast Hướng đạo'}
               </span>
             </div>
-            <h3 className="font-article-title text-lg font-bold text-[#1F1535] leading-snug">
+            <h3 className="font-article-title text-xl font-bold text-[var(--color-ink)] leading-snug">
               {title}
             </h3>
             {state.error ? (
-              <p className="text-xs font-medium text-[#C42F1C]">{state.error}</p>
+              <p className="text-xs font-medium text-[#B42A1B] dark:text-[#FF8A7A]">
+                {state.error}
+              </p>
             ) : null}
           </div>
 
           {/* Scrubber */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <input
               type="range"
               min={0}
@@ -220,9 +222,9 @@ export function MiniPlayerBar({
               value={Math.min(Math.max(1000, durationMs), currentMs)}
               onChange={(e) => void seekGlobalToMs(Number(e.target.value))}
               aria-label="Vị trí phát"
-              className="w-full accent-[#622599] cursor-pointer"
+              className="w-full h-2 accent-[#245C36] cursor-pointer"
             />
-            <div className="flex items-center justify-between text-xs text-[#5A5A5A] tabular-nums">
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--color-muted)] tabular-nums">
               <span>{formatTimeMs(currentMs)}</span>
               <span>
                 {snap.totalSegmentsCount > 1
@@ -234,13 +236,13 @@ export function MiniPlayerBar({
           </div>
 
           {/* Transport buttons */}
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-3">
             <button
               type="button"
               disabled={!hasPrevPlayable}
               onClick={() => void playPreviousInQueue()}
               aria-label="Bài trước"
-              className="min-w-[44px] min-h-[44px] rounded-[12px] text-[#1F1535] hover:bg-[#F4EEF9] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              className="min-w-[46px] min-h-[46px] rounded-[12px] text-[var(--color-ink)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
             >
               <SkipBack className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -249,7 +251,7 @@ export function MiniPlayerBar({
               type="button"
               onClick={() => void seekByDeltaMs(-15000)}
               aria-label="Tua lùi 15 giây"
-              className="min-w-[44px] min-h-[44px] px-2 rounded-[12px] text-[#1F1535] hover:bg-[#F4EEF9] flex items-center gap-1 text-xs font-semibold cursor-pointer"
+              className="min-w-[48px] min-h-[46px] px-2.5 rounded-[12px] text-[var(--color-ink)] hover:bg-[var(--bg-subtle)] flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>15s</span>
@@ -259,14 +261,14 @@ export function MiniPlayerBar({
               type="button"
               onClick={toggleGlobalPlayPause}
               aria-label={snap.isPlaying ? 'Tạm dừng' : 'Phát'}
-              className="w-14 h-14 rounded-full bg-[#622599] text-white hover:bg-[#511E80] flex items-center justify-center shadow-md cursor-pointer"
+              className="w-16 h-16 rounded-full bg-[#245C36] dark:bg-[#3A8C55] text-white hover:bg-[#1B4729] flex items-center justify-center shadow-lg transition-transform active:scale-95 cursor-pointer"
             >
               {state.loadingTrack ? (
-                <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-7 h-7 animate-spin" aria-hidden="true" />
               ) : snap.isPlaying ? (
-                <Pause className="w-6 h-6" aria-hidden="true" />
+                <Pause className="w-7 h-7" aria-hidden="true" />
               ) : (
-                <Play className="w-6 h-6 translate-x-[1px]" aria-hidden="true" />
+                <Play className="w-7 h-7 translate-x-[1px]" aria-hidden="true" />
               )}
             </button>
 
@@ -274,7 +276,7 @@ export function MiniPlayerBar({
               type="button"
               onClick={() => void seekByDeltaMs(15000)}
               aria-label="Tua tới 15 giây"
-              className="min-w-[44px] min-h-[44px] px-2 rounded-[12px] text-[#1F1535] hover:bg-[#F4EEF9] flex items-center gap-1 text-xs font-semibold cursor-pointer"
+              className="min-w-[48px] min-h-[46px] px-2.5 rounded-[12px] text-[var(--color-ink)] hover:bg-[var(--bg-subtle)] flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
             >
               <span>15s</span>
               <RotateCw className="w-4 h-4" aria-hidden="true" />
@@ -285,18 +287,18 @@ export function MiniPlayerBar({
               disabled={!hasNextPlayable}
               onClick={() => void playNextInQueue()}
               aria-label="Bài tiếp theo"
-              className="min-w-[44px] min-h-[44px] rounded-[12px] text-[#1F1535] hover:bg-[#F4EEF9] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+              className="min-w-[46px] min-h-[46px] rounded-[12px] text-[var(--color-ink)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
             >
               <SkipForward className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
           {/* Playback Speed */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#999999]/20">
-            <span className="text-xs font-semibold text-[#5A5A5A]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--color-hairline)]">
+            <span className="text-xs font-semibold text-[var(--color-muted)]">
               Tốc độ đọc:
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {[0.95, BASE_SPEED, 1.25, 1.5].map((rate) => {
                 const selected = Math.abs(snap.playbackRate - rate) < 0.001;
                 return (
@@ -304,10 +306,10 @@ export function MiniPlayerBar({
                     key={rate}
                     type="button"
                     onClick={() => setGlobalPlaybackRate(rate)}
-                    className={`min-h-[44px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-1 rounded-[10px] text-xs font-semibold transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-[#622599] text-white'
-                        : 'bg-[#F4EEF9] text-[#1F1535]'
+                        ? 'bg-[#245C36] text-white dark:bg-[#3A8C55]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--color-ink)] border border-[var(--color-hairline)]'
                     }`}
                   >
                     {rate === BASE_SPEED ? `${rate}× (chuẩn)` : `${rate}×`}
@@ -319,25 +321,25 @@ export function MiniPlayerBar({
 
           {/* Playlist Queue */}
           {state.queue.length > 0 ? (
-            <div className="pt-2 border-t border-[#999999]/20 space-y-2">
+            <div className="pt-3 border-t border-[var(--color-hairline)] space-y-2">
               <button
                 type="button"
                 onClick={() => setShowQueue((p) => !p)}
-                className="w-full min-h-[44px] flex items-center justify-between text-xs font-semibold text-[#1F1535] cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-between text-xs font-semibold text-[var(--color-ink)] cursor-pointer"
               >
                 <span>
                   Danh sách phát ({state.queue.filter((q) => q.hasCompleteAudio).length}/
                   {state.queue.length} mục đã có giọng)
                 </span>
                 {showQueue ? (
-                  <ChevronUp className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                  <ChevronUp className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                  <ChevronDown className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                 )}
               </button>
 
               {showQueue ? (
-                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                   {state.queue.map((cand, idx) => {
                     const isCurrent = idx === state.currentIndex;
                     const itemTitle = cand.doc.title?.trim() || 'Chưa đặt tên';
@@ -352,10 +354,10 @@ export function MiniPlayerBar({
                           key={cand.doc.id}
                           type="button"
                           onClick={() => void playQueueIndex(idx)}
-                          className={`w-full min-h-[44px] px-3 py-2 rounded-[10px] border text-left flex items-center justify-between gap-2 cursor-pointer ${
+                          className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             isCurrent
-                              ? 'border-[#622599] bg-[#F4EEF9] text-[#622599]'
-                              : 'border-[#999999]/20 bg-white text-[#1F1535] hover:bg-[#F4EEF9]/50'
+                              ? 'border-[#245C36] bg-[var(--color-primary-soft)] text-[#245C36] dark:text-[#7CD196]'
+                              : 'border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] hover:bg-[var(--bg-subtle)]'
                           }`}
                         >
                           <span className="text-xs font-semibold truncate">
@@ -373,14 +375,14 @@ export function MiniPlayerBar({
                     return (
                       <div
                         key={cand.doc.id}
-                        className="px-3 py-2 rounded-[10px] border border-dashed border-[#999999]/30 bg-[#FAF8FC] flex flex-wrap items-center justify-between gap-2 opacity-80"
+                        className="px-3.5 py-2.5 rounded-[12px] border border-dashed border-[var(--color-hairline)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2"
                       >
-                        <span className="text-xs text-[#5A5A5A] truncate flex-1 min-w-[140px]">
+                        <span className="text-xs text-[var(--color-muted)] truncate flex-1 min-w-[140px]">
                           {idx + 1}. {itemTitle} (chưa tạo giọng)
                         </span>
                         {onOpenCreatePodcastForDoc ? (
                           <Button
-                            variant="accent"
+                            variant="secondary"
                             size="sm"
                             onClick={() => {
                               setGlobalFullSheetOpen(false);
@@ -398,7 +400,7 @@ export function MiniPlayerBar({
             </div>
           ) : null}
 
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex justify-end gap-2.5">
             <Button
               variant="ghost"
               size="sm"

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import Markdown from 'react-markdown';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -37,7 +38,6 @@ import {
   deleteOutlineItem,
   moveOutlineItem,
   parseOutlineSections,
-  replaceDraftParagraph,
   splitDraftParagraphs,
 } from '../utils/draftUtils.ts';
 import { CastManager, DialogueScriptPreview } from './CastManager.tsx';
@@ -74,6 +74,7 @@ export interface DraftReviewProps {
   onCopyFinal: () => void;
   onStopGeneration: () => void;
   onRetryGeneration: () => void;
+  onKeepPartial?: () => void;
   online: boolean;
   canGenerateOutline: boolean;
   canGenerateDraft: boolean;
@@ -85,6 +86,7 @@ export interface DraftReviewProps {
     voicePresetId: string,
     voiceMode?: 'default' | 'alternate'
   ) => void;
+  activeSectionIdx?: number | null;
 }
 
 const ARTICLE_STEPS: ReadonlyArray<{ id: ContentStage; label: string }> = [
@@ -139,6 +141,7 @@ export function DraftReview({
   onCopyFinal,
   onStopGeneration,
   onRetryGeneration,
+  onKeepPartial,
   online,
   canGenerateOutline,
   canGenerateDraft,
@@ -146,6 +149,7 @@ export function DraftReview({
   defaultVoicePresetId,
   castOverrides,
   onCastOverrideChange,
+  activeSectionIdx = null,
 }: DraftReviewProps) {
   const [fontSizePx] = useState<number>(() => readReadingFontPx());
   const [outlineViewMode, setOutlineViewMode] = useState<'edit' | 'items'>('edit');
@@ -175,15 +179,40 @@ export function DraftReview({
           generation.task === 'script' ||
           generation.task === 'section')));
 
+  const isInterruptedWithPartial =
+    (generation.status === 'error' || generation.status === 'cancelled') &&
+    generation.streamText.trim().length > 0;
+
+  const hasOutlinePartial =
+    isInterruptedWithPartial &&
+    stage === 'outline' &&
+    generation.task === 'outline';
+
+  const hasDraftPartial =
+    isInterruptedWithPartial &&
+    (stage === 'draft' || stage === 'final') &&
+    (generation.task === 'draft' || generation.task === 'script');
+
   const activeOutlineDisplay = useMemo(() => {
     if (isStreamingHere && stage === 'outline') {
+      return generation.streamText;
+    }
+    if (hasOutlinePartial && !outline.trim() && !outlineCandidate) {
       return generation.streamText;
     }
     if (outlineCandidate && outlineCompareTab === 'candidate') {
       return outlineCandidate;
     }
     return outline;
-  }, [isStreamingHere, stage, generation.streamText, outlineCandidate, outlineCompareTab, outline]);
+  }, [
+    isStreamingHere,
+    hasOutlinePartial,
+    stage,
+    generation.streamText,
+    outlineCandidate,
+    outlineCompareTab,
+    outline,
+  ]);
 
   const activeDraftDisplay = useMemo(() => {
     if (
@@ -193,12 +222,16 @@ export function DraftReview({
     ) {
       return generation.streamText;
     }
+    if (hasDraftPartial && !text.trim() && !textCandidate) {
+      return generation.streamText;
+    }
     if (textCandidate && draftCompareTab === 'candidate') {
       return textCandidate;
     }
     return text;
   }, [
     isStreamingHere,
+    hasDraftPartial,
     stage,
     generation.task,
     generation.streamText,
@@ -384,25 +417,30 @@ export function DraftReview({
 
   const statusText = useMemo(() => {
     if (isCurrentDocStreaming) {
-      if (generation.status === 'connecting') {
+      const liveWords = countVietnameseWords(generation.streamText);
+      const wordHint =
+        liveWords > 0 ? ` (đã hiện ~${liveWords.toLocaleString('vi-VN')} chữ)` : '';
+      if (generation.status === 'connecting' && liveWords === 0) {
         return 'Đang kết nối máy chủ AI…';
       }
       if (generation.task === 'outline') {
-        return 'Đang lập dàn ý…';
+        return `Đang lập dàn ý trực tiếp…${wordHint}`;
       }
       if (generation.task === 'section') {
-        return 'Đang viết lại đoạn đã chọn…';
+        return `Đang viết lại đoạn đã chọn…${wordHint}`;
       }
       if (generation.task === 'script') {
-        return 'Đang viết kịch bản podcast…';
+        return `Đang viết kịch bản podcast trực tiếp…${wordHint}`;
       }
-      return 'Đang viết bản thảo…';
+      return `Đang viết bản thảo trực tiếp…${wordHint}`;
     }
     if (generation.status === 'error' && generation.errorMessage) {
       return generation.errorMessage;
     }
     if (generation.status === 'cancelled') {
-      return 'Đã dừng tạo nội dung theo yêu cầu.';
+      return generation.streamText.trim().length > 0
+        ? 'Đã dừng — phần chữ AI đã tạo vẫn được giữ nguyên.'
+        : 'Đã dừng tạo nội dung theo yêu cầu.';
     }
     if (generation.status === 'done' && generation.model) {
       return 'Đã hoàn tất lượt tạo gần nhất.';
@@ -434,12 +472,12 @@ export function DraftReview({
                   aria-current={isCurrent ? 'step' : undefined}
                   className={`min-h-[44px] px-3 py-1.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                     isCurrent
-                      ? 'bg-[#622599] text-white'
+                      ? 'bg-[#245C36] dark:bg-[#3A8C55] text-white'
                       : isPast
-                        ? 'bg-white text-[#622599] border border-[#622599]/30 hover:bg-[#F4EEF9] cursor-pointer'
+                        ? 'bg-[var(--bg-card)] text-[#245C36] dark:text-[#7CD196] border border-[#245C36]/30 hover:bg-[var(--bg-subtle)] cursor-pointer'
                         : canClick
-                          ? 'bg-white text-[#1F1535] border border-[#999999]/35 hover:bg-[#F4EEF9] cursor-pointer'
-                          : 'bg-white/60 text-[#5A5A5A] border border-[#999999]/20 cursor-not-allowed'
+                          ? 'bg-[var(--bg-card)] text-[var(--color-ink)] border border-[var(--color-hairline)] hover:bg-[var(--bg-subtle)] cursor-pointer'
+                          : 'bg-[var(--bg-subtle)]/60 text-[var(--color-muted)] border border-[var(--color-hairline)] cursor-not-allowed'
                   }`}
                 >
                   {isPast ? (
@@ -448,7 +486,7 @@ export function DraftReview({
                   <span>{step.label}</span>
                 </button>
                 {idx < steps.length - 1 ? (
-                  <span className="text-[#5A5A5A] text-sm" aria-hidden="true">
+                  <span className="text-[var(--color-muted)] text-sm" aria-hidden="true">
                     ›
                   </span>
                 ) : null}
@@ -472,8 +510,25 @@ export function DraftReview({
           }
         >
           <div className="space-y-3">
+            {hasOutlinePartial && !isStreamingHere ? (
+              <div className="p-3 rounded-[12px] bg-[#FDF3DF] dark:bg-[#3A2B16] border border-[#8A5200]/25 text-xs text-[#6B3F00] dark:text-[#F5D29A] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <p>
+                    Kết nối bị ngắt — phần dàn ý AI đã viết (~
+                    {countVietnameseWords(generation.streamText).toLocaleString('vi-VN')} chữ)
+                    đã được tự động giữ lại để không mất bài.
+                  </p>
+                </div>
+                {onKeepPartial ? (
+                  <Button variant="secondary" size="sm" onClick={onKeepPartial}>
+                    Giữ phần này
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             {outlineCandidate && !isStreamingHere ? (
-              <div className="p-3 rounded-[12px] bg-[#F4EEF9] border border-[#622599]/25 space-y-2.5">
+              <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[#245C36]/25 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Segmented
                     ariaLabel="So sánh dàn ý"
@@ -530,11 +585,11 @@ export function DraftReview({
                   maxLength={15000}
                   placeholder="Dàn ý bài viết sẽ hiện tại đây…"
                   style={{ fontSize: `${fontSizePx}px` }}
-                  className="article-body w-full min-h-[220px] px-3.5 py-3 rounded-[12px] border border-[#999999]/50 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599] resize-none"
+                  className="article-body w-full min-h-[220px] px-3.5 py-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36] resize-none"
                 />
                 {isStreamingHere ? (
                   <span
-                    className="inline-block w-2 h-4 bg-[#622599] animate-pulse ml-1 align-middle"
+                    className="inline-block w-2 h-4 bg-[#245C36] dark:bg-[#3A8C55] animate-pulse ml-1 align-middle"
                     aria-hidden="true"
                   />
                 ) : null}
@@ -542,13 +597,13 @@ export function DraftReview({
             ) : (
               <div className="space-y-2.5">
                 {parsedOutline.preambleLines.length > 0 ? (
-                  <div className="p-3 rounded-[10px] bg-[#F4EEF9] text-sm text-[#1F1535] whitespace-pre-wrap">
+                  <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-sm text-[var(--color-ink)] whitespace-pre-wrap">
                     {parsedOutline.preambleLines.join('\n')}
                   </div>
                 ) : null}
 
                 {parsedOutline.items.length === 0 ? (
-                  <p className="text-sm text-[#5A5A5A]">
+                  <p className="text-sm text-[var(--color-muted)]">
                     Chưa có mục đánh số (1., 2., 3.). Hãy chuyển sang "Sửa trực
                     tiếp" hoặc thêm mục mới bên dưới.
                   </p>
@@ -556,13 +611,13 @@ export function DraftReview({
                   parsedOutline.items.map((item, idx) => (
                     <div
                       key={`${idx}-${item.slice(0, 16)}`}
-                      className="p-3 rounded-[12px] border border-[#999999]/30 bg-white flex items-start justify-between gap-2"
+                      className="p-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] flex items-start justify-between gap-2"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="text-xs font-bold text-[#622599]">
+                        <span className="text-xs font-bold text-[#245C36] dark:text-[#7CD196]">
                           Mục {idx + 1}
                         </span>
-                        <p className="text-sm text-[#1F1535] whitespace-pre-wrap mt-0.5">
+                        <p className="text-sm text-[var(--color-ink)] whitespace-pre-wrap mt-0.5">
                           {item}
                         </p>
                       </div>
@@ -597,7 +652,7 @@ export function DraftReview({
                           }
                           aria-label={`Xóa mục ${idx + 1}`}
                         >
-                          <Trash2 className="w-4 h-4 text-[#C42F1C]" aria-hidden="true" />
+                          <Trash2 className="w-4 h-4 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                         </Button>
                       </div>
                     </div>
@@ -611,7 +666,7 @@ export function DraftReview({
                     onChange={(e) => setNewOutlineItem(e.target.value)}
                     placeholder="Thêm một mục mới vào dàn ý…"
                     aria-label="Nội dung mục dàn ý mới"
-                    className="flex-1 min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                    className="flex-1 min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                   />
                   <Button
                     variant="secondary"
@@ -652,8 +707,25 @@ export function DraftReview({
           }
         >
           <div className="space-y-3">
+            {hasDraftPartial && !isStreamingHere ? (
+              <div className="p-3 rounded-[12px] bg-[#FDF3DF] dark:bg-[#3A2B16] border border-[#8A5200]/25 text-xs text-[#6B3F00] dark:text-[#F5D29A] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <p>
+                    Kết nối bị ngắt — phần {isPodcast ? 'kịch bản' : 'bản thảo'} AI đã viết (~
+                    {countVietnameseWords(generation.streamText).toLocaleString('vi-VN')} chữ)
+                    đã được tự động giữ lại để không mất bài.
+                  </p>
+                </div>
+                {onKeepPartial ? (
+                  <Button variant="secondary" size="sm" onClick={onKeepPartial}>
+                    Giữ phần này
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             {textCandidate && !isStreamingHere ? (
-              <div className="p-3 rounded-[12px] bg-[#F4EEF9] border border-[#622599]/25 space-y-2.5">
+              <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[#245C36]/25 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Segmented
                     ariaLabel={isPodcast ? 'So sánh kịch bản' : 'So sánh bản thảo'}
@@ -732,11 +804,11 @@ export function DraftReview({
                         : 'Bản thảo bài viết sẽ hiện tại đây…'
                     }
                     style={{ fontSize: `${fontSizePx}px` }}
-                    className="article-body w-full min-h-[260px] px-3.5 py-3 rounded-[12px] border border-[#999999]/50 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599] resize-none"
+                    className="article-body w-full min-h-[260px] px-3.5 py-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36] resize-none"
                   />
                   {isStreamingHere ? (
                     <span
-                      className="inline-block w-2 h-4 bg-[#622599] animate-pulse ml-1 align-middle"
+                      className="inline-block w-2 h-4 bg-[#245C36] dark:bg-[#3A8C55] animate-pulse ml-1 align-middle"
                       aria-hidden="true"
                     />
                   ) : null}
@@ -751,7 +823,7 @@ export function DraftReview({
             ) : (
               <div className="space-y-3">
                 {draftParagraphs.length === 0 ? (
-                  <p className="text-sm text-[#5A5A5A]">
+                  <p className="text-sm text-[var(--color-muted)]">
                     Chưa có nội dung bản thảo để xem trước.
                   </p>
                 ) : (
@@ -761,38 +833,68 @@ export function DraftReview({
                   >
                     {draftParagraphs.map((paragraph, idx) => {
                       const isSelected = selectedParagraphIdx === idx;
+                      const isStreamingThisParagraph =
+                        isCurrentDocStreaming &&
+                        generation.task === 'section' &&
+                        activeSectionIdx === idx;
+                      const streamedSnippet = isStreamingThisParagraph
+                        ? generation.streamText.trim()
+                        : '';
                       return (
                         <div key={`${idx}-${paragraph.slice(0, 12)}`}>
                           <button
                             type="button"
-                            onClick={() =>
-                              setSelectedParagraphIdx(isSelected ? null : idx)
+                            disabled={
+                              isCurrentDocStreaming && !isStreamingThisParagraph
                             }
+                            onClick={() => {
+                              if (isStreamingThisParagraph) return;
+                              setSelectedParagraphIdx(isSelected ? null : idx);
+                            }}
                             aria-pressed={isSelected}
                             className={`w-full text-left p-2.5 rounded-[10px] transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#F4EEF9] ring-2 ring-[#622599]'
-                                : 'hover:bg-[#F4EEF9]/60'
+                              isStreamingThisParagraph
+                                ? 'bg-[var(--bg-subtle)] ring-2 ring-[#245C36]'
+                                : isSelected
+                                  ? 'bg-[var(--bg-subtle)] ring-2 ring-[#245C36]'
+                                  : 'hover:bg-[var(--bg-subtle)]'
                             }`}
                           >
-                            <div className="prose prose-sm max-w-none text-[#1F1535]">
-                              <Markdown>{paragraph}</Markdown>
-                            </div>
+                            {isStreamingThisParagraph ? (
+                              <div className="space-y-1.5">
+                                <p className="text-xs font-semibold text-[#245C36] dark:text-[#7CD196]">
+                                  {streamedSnippet
+                                    ? `Đang viết lại đoạn #${idx + 1}…`
+                                    : `Đang kết nối AI cho đoạn #${idx + 1}…`}
+                                </p>
+                                <div className="whitespace-pre-wrap break-words text-[var(--color-ink)]">
+                                  {streamedSnippet || paragraph}
+                                  <span
+                                    className="inline-block w-2 h-4 bg-[#245C36] dark:bg-[#3A8C55] animate-pulse ml-1 align-middle"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="prose prose-sm max-w-none text-[var(--color-ink)]">
+                                <Markdown>{paragraph}</Markdown>
+                              </div>
+                            )}
                           </button>
 
                           {isSelected ? (
-                            <div className="mt-2 p-3 rounded-[12px] bg-[#F4EEF9] border border-[#622599]/25 space-y-2">
-                              <p className="text-xs font-semibold text-[#622599]">
-                                Viết lại đoạn #{idx + 1}
+                            <div className="mt-2 p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[#245C36]/25 space-y-2">
+                              <p className="text-xs font-semibold text-[#245C36] dark:text-[#7CD196]">
+                                AI viết lại đoạn #{idx + 1}
                               </p>
                               <input
                                 type="text"
                                 maxLength={300}
                                 value={sectionNote}
                                 onChange={(e) => setSectionNote(e.target.value)}
-                                placeholder="Ghi chú muốn chỉnh đoạn này (≤ 300 ký tự, tùy chọn)…"
-                                aria-label="Ghi chú viết lại đoạn"
-                                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] text-sm focus:outline-2 focus:outline-[#622599]"
+                                placeholder="AI viết lại đoạn này với chỉ dẫn…"
+                                aria-label="Chỉ dẫn AI viết lại đoạn"
+                                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] text-sm focus:outline-2 focus:outline-[#245C36]"
                               />
                               <div className="flex flex-wrap gap-2">
                                 <Button
@@ -810,7 +912,7 @@ export function DraftReview({
                                   }}
                                 >
                                   <Wand2 className="w-4 h-4" aria-hidden="true" />
-                                  Viết lại đoạn này
+                                  Viết lại
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -852,22 +954,22 @@ export function DraftReview({
       {/* Single compact aria-live status line directly beneath the workspace */}
       <div
         aria-live="polite"
-        className="min-h-[28px] px-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A5A5A]"
+        className="min-h-[28px] px-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)]"
       >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           {statusText ? (
             <span
               className={
                 generation.status === 'error'
-                  ? 'text-[#C42F1C] font-medium'
-                  : 'text-[#1F1535] font-medium'
+                  ? 'text-[#B42A1B] dark:text-[#FF8A7A] font-medium'
+                  : 'text-[var(--color-ink)] font-medium'
               }
             >
               {statusText}
             </span>
           ) : null}
           {generation.model ? (
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-[#999999]/30">
+            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--color-hairline)]">
               {generation.model}
             </span>
           ) : null}
@@ -900,7 +1002,7 @@ export function DraftReview({
       ) : null}
 
       {/* Sticky bottom action bar inside scroll region (never exceeds fixed chrome budget) */}
-      <div className="sticky bottom-2 z-30 bg-white/95 backdrop-blur border border-[#999999]/25 rounded-[14px] px-3 py-2 shadow-md flex items-center justify-between gap-2">
+      <div className="sticky bottom-2 z-30 bg-[var(--bg-card)]/95 backdrop-blur border border-[var(--color-hairline)] rounded-[14px] px-3 py-2 shadow-md flex items-center justify-between gap-2">
         <Button
           variant={primaryCta.variant}
           disabled={primaryCta.disabled}
@@ -930,7 +1032,7 @@ export function DraftReview({
           {stage === 'outline' || stage === 'draft' ? (
             <div className="space-y-2">
               <label className="block">
-                <span className="block text-sm font-medium text-[#1F1535] mb-1">
+                <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                   Ghi chú để tạo lại (≤ 300 ký tự, tùy chọn)
                 </span>
                 <input
@@ -939,7 +1041,7 @@ export function DraftReview({
                   value={regenerateNote}
                   onChange={(e) => setRegenerateNote(e.target.value)}
                   placeholder="Ví dụ: Viết ngắn hơn, thêm chi tiết trại hè…"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 />
               </label>
               <Button

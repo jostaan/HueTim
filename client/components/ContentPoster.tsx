@@ -75,7 +75,7 @@ export function ContentPoster({
               onPlayAudio();
             }}
             aria-label={isCurrentlyPlaying ? `Tạm dừng ${displayTitle}` : `Nghe ${displayTitle}`}
-            className="w-11 h-11 rounded-full flex items-center justify-center bg-[#1F1535]/85 text-white border border-white/75 shadow-md hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
+            className="w-11 h-11 rounded-full flex items-center justify-center bg-[#1B241E]/85 text-white border border-white/75 shadow-md hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
           >
             {isCurrentlyPlaying ? (
               <Pause className="w-5 h-5" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function ContentPoster({
               borderColor: 'var(--poster-cta-border)',
               color: 'var(--poster-cta-text)',
             }}
-            className="w-full min-h-[44px] px-1.5 py-1 rounded-[8px] border text-[11px] font-bold leading-tight flex items-center justify-center text-center shadow-sm transition-opacity duration-150 hover:opacity-95 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1F1535] cursor-pointer"
+            className="w-full min-h-[44px] px-1.5 py-1 rounded-[8px] border text-[11px] font-bold leading-tight flex items-center justify-center text-center shadow-sm transition-opacity duration-150 hover:opacity-95 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1B241E] cursor-pointer"
           >
             Tạo Podcast
           </button>

@@ -113,7 +113,13 @@ export class DraftSyncController<T> {
     }
     const snapshot = this.latestData;
     this.dirty = false;
-    await this.syncRemote(snapshot);
+    try {
+      await this.syncRemote(snapshot);
+    } catch (error) {
+      // Restore dirty flag so a subsequent blur/flush/save retries syncing this draft.
+      this.dirty = true;
+      throw error;
+    }
     if (!this.dirty) {
       clearLocalDraft(this.contentId);
     }

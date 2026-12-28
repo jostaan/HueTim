@@ -29,7 +29,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="bg-[#DD7500] text-[#1F1535] px-3 py-2 text-sm font-medium flex items-center justify-center gap-2"
+      className="bg-[#8A5200] text-[var(--color-ink)] px-3 py-2 text-sm font-medium flex items-center justify-center gap-2"
     >
       <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>Đang ngoại tuyến: xem được nội dung đã tải, chưa tạo mới được</span>

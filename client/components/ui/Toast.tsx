@@ -29,10 +29,10 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_STYLE: Record<ToastTone, string> = {
-  info: 'bg-[#0054A0] text-white',
-  success: 'bg-[#2E7527] text-white',
-  warning: 'bg-[#DD7500] text-[#1F1535]',
-  error: 'bg-[#C42F1C] text-white',
+  info: 'bg-[#20404A] text-white',
+  success: 'bg-[#245C36] text-white',
+  warning: 'bg-[#FDF3DF] text-[#8A5200] border border-[#8A5200]/30',
+  error: 'bg-[#B42A1B] text-white',
 };
 
 function ToastIcon({ tone }: { tone: ToastTone }) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STORAGE_KEYS } from '../config/app.ts';
 import {
   buildApiHeaders,
   cancelServerJob,
@@ -28,7 +29,9 @@ export interface StartGenerationRequest {
   note?: string;
   target?: string;
   profile?: Partial<UserProfile>;
-  glossary?: Array<Pick<GlossaryItem, 'term' | 'definition' | 'usage' | 'source' | 'verified'>>;
+  glossary?: Array<
+    Pick<GlossaryItem, 'term' | 'definition' | 'usage' | 'source' | 'verified'>
+  >;
   mode: 'replace' | 'candidate';
 }
 
@@ -49,6 +52,23 @@ export interface GenerationState {
   lastRequest: StartGenerationRequest | null;
 }
 
+export interface PersistedGenerationRecovery {
+  status: GenerationStatus;
+  jobId: string | null;
+  contentId: string;
+  task: GenerationTask;
+  mode: 'replace' | 'candidate';
+  targetOriginal: string | null;
+  streamText: string;
+  suggestedTitle: string | null;
+  model: string | null;
+  keySlot: number | 'sys' | null;
+  usedSystemFallback: boolean;
+  errorMessage: string | null;
+  retryable: boolean;
+  updatedAt: number;
+}
+
 const INITIAL_STATE: GenerationState = {
   status: 'idle',
   jobId: null,
@@ -66,6 +86,10 @@ const INITIAL_STATE: GenerationState = {
   lastRequest: null,
 };
 
+const RECOVERY_SAVE_THROTTLE_MS = 600;
+const RECOVERY_TTL_MS = 6 * 3_600_000;
+const STREAM_STALL_MS = 22_000;
+
 type Listener = (state: GenerationState) => void;
 type SystemFallbackListener = (message: string) => void;
 
@@ -76,6 +100,9 @@ let activeAbortController: AbortController | null = null;
 let wakeLockSentinel: WakeLockSentinel | null = null;
 let systemNoticeShownForJob = new Set<string>();
 let lifecycleAttached = false;
+let lastRecoverySaveMs = 0;
+let recoverySaveTimer: ReturnType<typeof setTimeout> | null = null;
+let stallTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit(): void {
   const snapshot = { ...state };
@@ -87,6 +114,168 @@ function emit(): void {
 function setState(patch: Partial<GenerationState>): void {
   state = { ...state, ...patch };
   emit();
+}
+
+export function saveGenerationRecovery(
+  snapshot: GenerationState = state,
+  nowMs = Date.now()
+): void {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  if (!snapshot.contentId || !snapshot.task || snapshot.status === 'idle') {
+    return;
+  }
+  // Only persist when we either have a jobId to recover or real generated text to protect
+  if (!snapshot.jobId && snapshot.streamText.trim().length === 0) {
+    return;
+  }
+  const record: PersistedGenerationRecovery = {
+    status: snapshot.status,
+    jobId: snapshot.jobId,
+    contentId: snapshot.contentId,
+    task: snapshot.task,
+    mode: snapshot.mode,
+    targetOriginal: snapshot.targetOriginal,
+    streamText: snapshot.streamText,
+    suggestedTitle: snapshot.suggestedTitle,
+    model: snapshot.model,
+    keySlot: snapshot.keySlot,
+    usedSystemFallback: snapshot.usedSystemFallback,
+    errorMessage: snapshot.errorMessage,
+    retryable: snapshot.retryable,
+    updatedAt: nowMs,
+  };
+  try {
+    localStorage.setItem(STORAGE_KEYS.activeGen, JSON.stringify(record));
+    lastRecoverySaveMs = nowMs;
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function scheduleRecoverySave(): void {
+  const nowMs = Date.now();
+  if (nowMs - lastRecoverySaveMs >= RECOVERY_SAVE_THROTTLE_MS) {
+    if (recoverySaveTimer) {
+      clearTimeout(recoverySaveTimer);
+      recoverySaveTimer = null;
+    }
+    saveGenerationRecovery(state, nowMs);
+    return;
+  }
+  if (recoverySaveTimer) {
+    return;
+  }
+  const waitMs = Math.max(80, RECOVERY_SAVE_THROTTLE_MS - (nowMs - lastRecoverySaveMs));
+  recoverySaveTimer = setTimeout(() => {
+    recoverySaveTimer = null;
+    saveGenerationRecovery(state);
+  }, waitMs);
+}
+
+export function readGenerationRecovery(
+  contentId?: string,
+  nowMs = Date.now()
+): PersistedGenerationRecovery | null {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return null;
+    }
+    const raw = localStorage.getItem(STORAGE_KEYS.activeGen);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<PersistedGenerationRecovery>;
+    if (
+      !parsed ||
+      typeof parsed.contentId !== 'string' ||
+      typeof parsed.task !== 'string' ||
+      typeof parsed.updatedAt !== 'number'
+    ) {
+      return null;
+    }
+    if (nowMs - parsed.updatedAt > RECOVERY_TTL_MS) {
+      localStorage.removeItem(STORAGE_KEYS.activeGen);
+      return null;
+    }
+    if (contentId && parsed.contentId !== contentId) {
+      return null;
+    }
+    return {
+      status: (parsed.status as GenerationStatus) ?? 'error',
+      jobId: typeof parsed.jobId === 'string' ? parsed.jobId : null,
+      contentId: parsed.contentId,
+      task: parsed.task as GenerationTask,
+      mode: parsed.mode === 'candidate' ? 'candidate' : 'replace',
+      targetOriginal:
+        typeof parsed.targetOriginal === 'string' ? parsed.targetOriginal : null,
+      streamText: typeof parsed.streamText === 'string' ? parsed.streamText : '',
+      suggestedTitle:
+        typeof parsed.suggestedTitle === 'string' ? parsed.suggestedTitle : null,
+      model: typeof parsed.model === 'string' ? parsed.model : null,
+      keySlot:
+        parsed.keySlot === 'sys' || typeof parsed.keySlot === 'number'
+          ? parsed.keySlot
+          : null,
+      usedSystemFallback: Boolean(parsed.usedSystemFallback),
+      errorMessage:
+        typeof parsed.errorMessage === 'string' ? parsed.errorMessage : null,
+      retryable: Boolean(parsed.retryable),
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearGenerationRecovery(contentId?: string): void {
+  if (recoverySaveTimer) {
+    clearTimeout(recoverySaveTimer);
+    recoverySaveTimer = null;
+  }
+  try {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+    if (contentId) {
+      const existing = readGenerationRecovery(contentId);
+      if (!existing) {
+        return;
+      }
+    }
+    localStorage.removeItem(STORAGE_KEYS.activeGen);
+  } catch {
+    // Ignore
+  }
+}
+
+function clearStallWatchdog(): void {
+  if (stallTimer) {
+    clearTimeout(stallTimer);
+    stallTimer = null;
+  }
+}
+
+function resetStallWatchdog(controller: AbortController): void {
+  clearStallWatchdog();
+  stallTimer = setTimeout(() => {
+    if (
+      controller.signal.aborted ||
+      (state.status !== 'connecting' && state.status !== 'streaming')
+    ) {
+      return;
+    }
+    if (state.jobId) {
+      void recoverActiveJob(state.jobId);
+      if (
+        !controller.signal.aborted &&
+        (state.status === 'connecting' || state.status === 'streaming')
+      ) {
+        resetStallWatchdog(controller);
+      }
+    }
+  }, STREAM_STALL_MS);
 }
 
 export function isGenerationBusy(): boolean {
@@ -148,7 +337,8 @@ function attachVisibilityListener(): void {
   }
   lifecycleAttached = true;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') {
+    if (document.visibilityState === 'hidden') {
+      saveGenerationRecovery(state);
       return;
     }
     if (state.status === 'connecting' || state.status === 'streaming') {
@@ -158,51 +348,133 @@ function attachVisibilityListener(): void {
       }
     }
   });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+      saveGenerationRecovery(state);
+    });
+  }
 }
 
-async function recoverActiveJob(jobId: string): Promise<void> {
+export async function recoverActiveJob(jobId: string): Promise<void> {
   try {
     const job = await fetchServerJobStatus(jobId);
     if (state.jobId !== jobId) {
       return;
     }
     if (job.status === 'done') {
+      clearStallWatchdog();
       activeAbortController?.abort();
       activeAbortController = null;
       await releaseWakeLock();
       notifySystemFallbackIfNeeded(job.id, job.usedSystemFallback);
+      const nextText = job.result || job.partialText || state.streamText;
       setState({
         status: 'done',
-        streamText: job.result || job.partialText || state.streamText,
+        streamText: nextText,
         model: job.model ?? state.model,
         keySlot: job.keySlot ?? state.keySlot,
         usedSystemFallback: job.usedSystemFallback,
         errorMessage: null,
         retryable: false,
       });
+      saveGenerationRecovery(state);
     } else if (job.status === 'error' || job.status === 'interrupted') {
+      clearStallWatchdog();
       activeAbortController?.abort();
       activeAbortController = null;
       await releaseWakeLock();
+      const preserved =
+        job.partialText.length >= state.streamText.length
+          ? job.partialText
+          : state.streamText;
       setState({
         status: 'error',
-        streamText: job.partialText || state.streamText,
+        streamText: preserved,
         model: job.model ?? state.model,
         keySlot: job.keySlot ?? state.keySlot,
         errorMessage:
           job.errorMessage ?? 'Quá trình tạo văn bản bị gián đoạn.',
         retryable: job.retryable,
       });
-    } else if (job.status === 'running' && job.partialText.length > state.streamText.length) {
-      setState({
-        streamText: job.partialText,
-        model: job.model ?? state.model,
-        keySlot: job.keySlot ?? state.keySlot,
-      });
+      saveGenerationRecovery(state);
+    } else if (job.status === 'running') {
+      const preserved =
+        job.partialText.length > state.streamText.length
+          ? job.partialText
+          : state.streamText;
+      if (preserved !== state.streamText || job.model !== state.model) {
+        setState({
+          status: preserved.length > 0 ? 'streaming' : state.status,
+          streamText: preserved,
+          model: job.model ?? state.model,
+          keySlot: job.keySlot ?? state.keySlot,
+        });
+        scheduleRecoverySave();
+      }
     }
   } catch {
-    // Keep existing stream running if status poll fails transiently
+    // Keep existing stream/partial state intact if status poll fails transiently
   }
+}
+
+export async function restoreGenerationRecovery(
+  contentId?: string
+): Promise<boolean> {
+  if (isGenerationBusy()) {
+    return false;
+  }
+  const saved = readGenerationRecovery(contentId);
+  if (!saved) {
+    return false;
+  }
+  if (state.jobId && state.jobId === saved.jobId && state.status !== 'idle') {
+    return false;
+  }
+  // Ignore empty idle/cancelled records
+  if (!saved.jobId && saved.streamText.trim().length === 0) {
+    clearGenerationRecovery(saved.contentId);
+    return false;
+  }
+
+  setState({
+    status: saved.status,
+    jobId: saved.jobId,
+    contentId: saved.contentId,
+    task: saved.task,
+    mode: saved.mode,
+    targetOriginal: saved.targetOriginal,
+    streamText: saved.streamText,
+    suggestedTitle: saved.suggestedTitle,
+    model: saved.model,
+    keySlot: saved.keySlot,
+    usedSystemFallback: saved.usedSystemFallback,
+    errorMessage:
+      saved.status === 'connecting' || saved.status === 'streaming'
+        ? 'Đang khôi phục phiên tạo trước đó từ máy chủ…'
+        : saved.errorMessage,
+    retryable: saved.retryable,
+    lastRequest: null,
+  });
+
+  if (
+    saved.jobId &&
+    (saved.status === 'connecting' || saved.status === 'streaming')
+  ) {
+    await recoverActiveJob(saved.jobId);
+    // If server no longer has the running job, downgrade gracefully while preserving partial text
+    if (state.status === 'connecting' || state.status === 'streaming') {
+      setState({
+        status: 'error',
+        errorMessage:
+          saved.streamText.trim().length > 0
+            ? 'Kết nối phiên tạo trước đã gián đoạn. Phần nội dung đã tạo được giữ lại tại đây.'
+            : 'Phiên tạo trước không còn phản hồi. Bạn có thể tạo lại.',
+        retryable: true,
+      });
+      saveGenerationRecovery(state);
+    }
+  }
+  return true;
 }
 
 export function subscribeGeneration(listener: Listener): () => void {
@@ -237,11 +509,13 @@ export function clearGenerationResult(contentId?: string): void {
   if (state.status === 'connecting' || state.status === 'streaming') {
     return;
   }
+  clearGenerationRecovery(contentId ?? state.contentId ?? undefined);
   setState({ ...INITIAL_STATE });
 }
 
 export async function stopGeneration(): Promise<void> {
   const activeJobId = state.jobId;
+  clearStallWatchdog();
   if (activeAbortController) {
     activeAbortController.abort();
     activeAbortController = null;
@@ -251,9 +525,13 @@ export async function stopGeneration(): Promise<void> {
   if (state.status === 'connecting' || state.status === 'streaming') {
     setState({
       status: 'cancelled',
-      errorMessage: 'Đã dừng tạo nội dung.',
+      errorMessage:
+        state.streamText.trim().length > 0
+          ? 'Đã dừng tạo nội dung. Phần chữ đã tạo vẫn được giữ nguyên.'
+          : 'Đã dừng tạo nội dung.',
       retryable: true,
     });
+    saveGenerationRecovery(state);
   }
 
   if (activeJobId) {
@@ -271,6 +549,7 @@ export async function startTextGeneration(
 ): Promise<void> {
   attachVisibilityListener();
 
+  clearStallWatchdog();
   if (activeAbortController) {
     activeAbortController.abort();
     activeAbortController = null;
@@ -299,6 +578,7 @@ export async function startTextGeneration(
   });
 
   await acquireWakeLock();
+  resetStallWatchdog(controller);
 
   try {
     const headers = await buildApiHeaders({ json: true, includeKeys: true });
@@ -337,6 +617,7 @@ export async function startTextGeneration(
         errorMessage: errMsg,
         retryable: response.status >= 500 || response.status === 429,
       });
+      saveGenerationRecovery(state);
       return;
     }
 
@@ -355,6 +636,7 @@ export async function startTextGeneration(
       if (done) {
         break;
       }
+      resetStallWatchdog(controller);
       buffer += decoder.decode(value, { stream: true });
       let newlineIdx = buffer.indexOf('\n');
       while (newlineIdx !== -1) {
@@ -390,12 +672,17 @@ export async function startTextGeneration(
     ) {
       if (state.jobId) {
         await recoverActiveJob(state.jobId);
-      } else {
+      }
+      if (state.status === 'streaming' || state.status === 'connecting') {
         setState({
           status: 'error',
-          errorMessage: 'Kết nối luồng dữ liệu bị ngắt đột ngột.',
+          errorMessage:
+            state.streamText.trim().length > 0
+              ? 'Kết nối bị ngắt giữa chừng. Phần chữ đã tạo vẫn được giữ lại.'
+              : 'Kết nối luồng dữ liệu bị ngắt đột ngột.',
           retryable: true,
         });
+        saveGenerationRecovery(state);
       }
     }
   } catch (error) {
@@ -417,10 +704,15 @@ export async function startTextGeneration(
 
     setState({
       status: 'error',
-      errorMessage: `${msg} Bạn có thể bấm Thử lại.`,
+      errorMessage:
+        state.streamText.trim().length > 0
+          ? `${msg} Phần chữ đã tạo vẫn được giữ lại.`
+          : `${msg} Bạn có thể bấm Thử lại.`,
       retryable: true,
     });
+    saveGenerationRecovery(state);
   } finally {
+    clearStallWatchdog();
     if (activeAbortController === controller) {
       activeAbortController = null;
     }
@@ -460,6 +752,7 @@ function handleNdjsonLine(
       keySlot,
       usedSystemFallback,
     });
+    saveGenerationRecovery(state);
     return;
   }
 
@@ -473,6 +766,7 @@ function handleNdjsonLine(
       status: 'streaming',
       streamText: baseText + chunk,
     });
+    scheduleRecoverySave();
     return;
   }
 
@@ -501,6 +795,7 @@ function handleNdjsonLine(
       errorMessage: null,
       retryable: false,
     });
+    saveGenerationRecovery(state);
     return;
   }
 
@@ -515,14 +810,23 @@ function handleNdjsonLine(
       event.keySlot === 'sys' || typeof event.keySlot === 'number'
         ? event.keySlot
         : state.keySlot;
+    const serverPartial =
+      typeof event.partialText === 'string' ? event.partialText : '';
+    const bestPartial =
+      serverPartial.length > state.streamText.length
+        ? serverPartial
+        : state.streamText;
+
     recordError('gemini', String(event.code ?? 'STREAM_ERROR'), message);
     setState({
       status: 'error',
+      streamText: bestPartial,
       model,
       keySlot,
       errorMessage: message,
       retryable,
     });
+    saveGenerationRecovery(state);
   }
 }
 

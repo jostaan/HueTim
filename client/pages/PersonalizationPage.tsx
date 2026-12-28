@@ -96,7 +96,7 @@ function readStoredFontSize(): ArticleFontSize {
 function KeyStatusBadge({ status }: { status: KeyCheckStatus }) {
   if (status === 'valid') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2E7527]">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#245C36] dark:text-[#7CD196]">
         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Hợp lệ</span>
       </span>
@@ -104,7 +104,7 @@ function KeyStatusBadge({ status }: { status: KeyCheckStatus }) {
   }
   if (status === 'invalid') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42F1C]">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42A1B] dark:text-[#FF8A7A]">
         <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Lỗi key</span>
       </span>
@@ -112,7 +112,7 @@ function KeyStatusBadge({ status }: { status: KeyCheckStatus }) {
   }
   if (status === 'quota') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A5200]">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A5200] dark:text-[#F0B85A]">
         <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Nghi hết hạn mức</span>
       </span>
@@ -120,14 +120,14 @@ function KeyStatusBadge({ status }: { status: KeyCheckStatus }) {
   }
   if (status === 'error') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#C42F1C]">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42A1B] dark:text-[#FF8A7A]">
         <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Lỗi kiểm tra</span>
       </span>
     );
   }
   return (
-    <span className="text-xs font-medium text-[#5A5A5A]">Chưa kiểm</span>
+    <span className="text-xs font-medium text-[var(--color-muted)]">Chưa kiểm</span>
   );
 }
 
@@ -388,8 +388,8 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
   return (
     <div className="space-y-4">
       <div className="mb-2">
-        <h1 className="text-[22px] font-bold text-[#1F1535]">Cá nhân hóa</h1>
-        <p className="text-sm text-[#5A5A5A] mt-1">
+        <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">Cá nhân hóa</h1>
+        <p className="text-sm text-[var(--color-muted)] mt-1">
           Thiết lập hồ sơ người viết, nhóm API key dự phòng trên thiết bị và
           sao lưu dữ liệu.
         </p>
@@ -409,7 +409,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
           <form onSubmit={handleSaveProfile} className="space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-sm font-medium text-[#1F1535] mb-1">
+                <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                   Bút danh (dùng khi ký cuối bài)
                 </span>
                 <input
@@ -420,12 +420,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     setProfile((p) => ({ ...p, penName: e.target.value }))
                   }
                   placeholder="Ví dụ: Sóc Nâu"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-sm font-medium text-[#1F1535] mb-1">
+                <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                   Đơn vị Hướng đạo (Liên đoàn / Đạo / Châu)
                 </span>
                 <input
@@ -436,12 +436,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     setProfile((p) => ({ ...p, unit: e.target.value }))
                   }
                   placeholder="Ví dụ: Liên đoàn Non Nước"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-sm font-medium text-[#1F1535] mb-1">
+                <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                   Vai trò / Chức vụ (định vị giọng văn)
                 </span>
                 <input
@@ -452,12 +452,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     setProfile((p) => ({ ...p, role: e.target.value }))
                   }
                   placeholder="Ví dụ: Thiếu trưởng / Phụ trách truyền thông"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-sm font-medium text-[#1F1535] mb-1">
+                <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                   Góc nhìn
                 </span>
                 <input
@@ -468,13 +468,13 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     setProfile((p) => ({ ...p, viewpoint: e.target.value }))
                   }
                   placeholder="Ví dụ: Đồng hành cùng đoàn sinh từ thực tế đất trại"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 />
               </label>
             </div>
 
             <label className="block">
-              <span className="block text-sm font-medium text-[#1F1535] mb-1">
+              <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                 Đối tượng độc giả chính (điều chỉnh độ khó)
               </span>
               <input
@@ -485,12 +485,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                   setProfile((p) => ({ ...p, audience: e.target.value }))
                 }
                 placeholder="Ví dụ: Phụ huynh, Thiếu sinh và Huynh trưởng trong đơn vị"
-                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
               />
             </label>
 
             <label className="block">
-              <span className="block text-sm font-medium text-[#1F1535] mb-1">
+              <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                 Mục đích truyền thông
               </span>
               <input
@@ -501,12 +501,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                   setProfile((p) => ({ ...p, purpose: e.target.value }))
                 }
                 placeholder="Ví dụ: Kết nối phụ huynh và ghi nhận trưởng thành của đoàn sinh"
-                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
               />
             </label>
 
             <label className="block">
-              <span className="block text-sm font-medium text-[#1F1535] mb-1">
+              <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                 Thiên hướng diễn đạt
               </span>
               <textarea
@@ -517,7 +517,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                   setProfile((p) => ({ ...p, tone: e.target.value }))
                 }
                 placeholder="Ví dụ: Mộc mạc, câu ngắn gọn, ưu tiên chi tiết thật"
-                className="w-full px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
               />
             </label>
 
@@ -540,7 +540,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
         title="Nhóm key Gemini dự phòng (tối đa 5 key)"
         subtitle="Key chỉ lưu cục bộ trong trình duyệt của thiết bị này, không đồng bộ lên máy chủ hay Firestore."
       >
-        <div className="p-3 rounded-[12px] bg-[#F4EEF9] text-sm text-[#1F1535] leading-relaxed mb-4">
+        <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] text-sm text-[var(--color-ink)] leading-relaxed mb-4">
           Hạn mức tính theo project Google Cloud, không theo key. Hai key cùng
           project dùng chung hạn mức. Hãy tạo mỗi key ở một project khác nhau
           (AI Studio → Get API key → Create API key in new project).
@@ -548,7 +548,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
 
         <div className="space-y-2.5 mb-4">
           {keyState.slots.length === 0 ? (
-            <p className="text-sm text-[#5A5A5A] py-2">
+            <p className="text-sm text-[var(--color-muted)] py-2">
               Chưa có key cá nhân nào. Khi để trống, ứng dụng sẽ dùng key hệ
               thống (nếu máy chủ đã cấu hình).
             </p>
@@ -556,23 +556,23 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
             keyState.slots.map((slot, index) => (
               <div
                 key={slot.id}
-                className="p-3 rounded-[12px] border border-[#999999]/30 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#622599] tabular-nums">
+                    <span className="text-xs font-bold text-[#245C36] dark:text-[#7CD196] tabular-nums">
                       #{index + 1}
                     </span>
-                    <span className="text-sm font-semibold text-[#1F1535] truncate">
+                    <span className="text-sm font-semibold text-[var(--color-ink)] truncate">
                       {slot.label}
                     </span>
-                    <code className="text-xs text-[#5A5A5A] font-mono">
+                    <code className="text-xs text-[var(--color-muted)] font-mono">
                       {maskPersonalKey(slot.key)}
                     </code>
                     <KeyStatusBadge status={slot.status} />
                   </div>
                   {slot.statusMessage ? (
-                    <p className="text-xs text-[#5A5A5A] mt-1">
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
                       {slot.statusMessage}
                     </p>
                   ) : null}
@@ -622,10 +622,10 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
           )}
         </div>
 
-        <form onSubmit={handleAddKey} className="space-y-3 pt-2 border-t border-[#999999]/20">
+        <form onSubmit={handleAddKey} className="space-y-3 pt-2 border-t border-[var(--color-hairline)]">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="block">
-              <span className="block text-sm font-medium text-[#1F1535] mb-1">
+              <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                 Nhãn key (≤ {MAX_KEY_LABEL_LENGTH} ký tự)
               </span>
               <input
@@ -634,12 +634,12 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                 value={newKeyLabel}
                 onChange={(e) => setNewKeyLabel(e.target.value)}
                 placeholder="Ví dụ: Dự án A"
-                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
               />
             </label>
 
             <label className="block md:col-span-2">
-              <span className="block text-sm font-medium text-[#1F1535] mb-1">
+              <span className="block text-sm font-medium text-[var(--color-ink)] mb-1">
                 Gemini API Key
               </span>
               <input
@@ -648,7 +648,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                 value={newKeyValue}
                 onChange={(e) => setNewKeyValue(e.target.value)}
                 placeholder="Dán API key từ Google AI Studio"
-                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/60 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
               />
             </label>
           </div>
@@ -659,9 +659,9 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                 type="checkbox"
                 checked={keyState.allowSystemFallback}
                 onChange={(e) => handleToggleFallback(e.target.checked)}
-                className="w-5 h-5 accent-[#622599]"
+                className="w-5 h-5 accent-[#245C36]"
               />
-              <span className="text-sm text-[#1F1535]">
+              <span className="text-sm text-[var(--color-ink)]">
                 Dùng key hệ thống khi mọi key cá nhân hết hạn mức
               </span>
             </label>
@@ -714,7 +714,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
           </div>
           <p
             style={{ fontSize: `${fontSize}px` }}
-            className="article-body text-[#1F1535] p-3 rounded-[10px] bg-[#F4EEF9]"
+            className="article-body text-[var(--color-ink)] p-3 rounded-[10px] bg-[var(--bg-subtle)]"
           >
             Sáng Chủ nhật, hơn 60 đoàn sinh kéo nhau ra bãi cỏ ven sông dựng
             lều và chuẩn bị trò chơi lớn.
@@ -725,7 +725,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
           title="Sao lưu & xuất dữ liệu"
           subtitle="Tải toàn bộ bài viết, ý tưởng, thuật ngữ và hồ sơ dạng JSON (không gồm âm thanh)."
         >
-          <p className="text-sm text-[#5A5A5A] mb-4">
+          <p className="text-sm text-[var(--color-muted)] mb-4">
             Dữ liệu chỉ được đọc từ Firestore khi bạn bấm nút xuất bên dưới để
             tiết kiệm hạn mức đọc hằng ngày.
           </p>
@@ -752,28 +752,28 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : (
-            <div className="space-y-4 text-sm text-[#1F1535]">
+            <div className="space-y-4 text-sm text-[var(--color-ink)]">
               {/* Cloud Firestore Audio Usage */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold flex items-center gap-1.5">
-                    <KeyRound className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                    <KeyRound className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                     Kho âm thanh đám mây (Firestore)
                   </span>
                   <span className="tabular-nums font-semibold">
                     {((cloudUsage?.audioBytes ?? 0) / (1024 * 1024)).toFixed(2)} / {AUDIO_CLOUD_MAX_MB} MB
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-[#F4EEF9] overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      cloudUsage?.nearLimit ? 'bg-[#DD7500]' : 'bg-[#622599]'
+                      cloudUsage?.nearLimit ? 'bg-[#8A5200]' : 'bg-[#245C36] dark:bg-[#3A8C55]'
                     }`}
                     style={{ width: `${Math.min(100, cloudUsage?.percent ?? 0)}%` }}
                   />
                 </div>
                 {cloudUsage?.nearLimit ? (
-                  <p className="text-xs text-[#8A5200] bg-[#FFF8EB] px-2.5 py-2 rounded-[10px]">
+                  <p className="text-xs text-[#8A5200] dark:text-[#F0B85A] bg-[#FDF3DF] dark:bg-[#3A2B14] px-2.5 py-2 rounded-[10px]">
                     Kho âm thanh đã dùng {cloudUsage.percent}% dung lượng ({'>'}= 80%). Hãy xóa bớt bản cũ hoặc bản dở để tránh chạm trần 600 MB.
                   </p>
                 ) : null}
@@ -783,13 +783,13 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     {cloudMetas.map((m) => (
                       <div
                         key={m.audioId}
-                        className="px-2.5 py-1.5 rounded-[10px] bg-[#F4EEF9] flex items-center justify-between gap-2 text-xs"
+                        className="px-2.5 py-1.5 rounded-[10px] bg-[var(--bg-subtle)] flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <span className="font-mono font-semibold text-[#1F1535]">
+                          <span className="font-mono font-semibold text-[var(--color-ink)]">
                             {m.audioId.slice(0, 8)}
                           </span>{' '}
-                          <span className="text-[#5A5A5A]">
+                          <span className="text-[var(--color-muted)]">
                             • {m.segments.length}/{m.segmentsTotal} đoạn •{' '}
                             {(m.totalBytes / 1024).toFixed(0)} KB
                             {m.status === 'partial' ? ' (dở)' : ''}
@@ -814,7 +814,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                             }
                           }}
                           aria-label={`Xóa bản âm thanh ${m.audioId}`}
-                          className="text-xs font-semibold text-[#C42F1C] px-2 py-1 rounded hover:bg-white cursor-pointer"
+                          className="text-xs font-semibold text-[#B42A1B] dark:text-[#FF8A7A] px-2 py-1 rounded hover:bg-[var(--bg-card)] cursor-pointer"
                         >
                           Xóa
                         </button>
@@ -822,17 +822,17 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#5A5A5A]">
+                  <p className="text-xs text-[var(--color-muted)]">
                     Chưa có tệp âm thanh nào lưu trên đám mây.
                   </p>
                 )}
               </div>
 
               {/* Local IndexedDB Cache */}
-              <div className="pt-3 border-t border-[#999999]/20 space-y-2">
+              <div className="pt-3 border-t border-[var(--color-hairline)] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold flex items-center gap-1.5">
-                    <HardDrive className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                    <HardDrive className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                     Bộ nhớ âm thanh trên máy ({localCache?.count ?? 0} bản)
                   </span>
                   <span className="tabular-nums font-semibold">
@@ -842,7 +842,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                 {localCache?.estimateUsageBytes !== null &&
                 localCache?.estimateQuotaBytes !== null &&
                 localCache ? (
-                  <p className="text-xs text-[#5A5A5A] tabular-nums">
+                  <p className="text-xs text-[var(--color-muted)] tabular-nums">
                     Ước tính trình duyệt:{' '}
                     {(localCache.estimateUsageBytes / (1024 * 1024)).toFixed(1)} MB /{' '}
                     {(localCache.estimateQuotaBytes / (1024 * 1024)).toFixed(0)} MB
@@ -891,8 +891,8 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
               </div>
 
               {/* Per-Key PT-day TTS Counter */}
-              <div className="pt-3 border-t border-[#999999]/20 space-y-2">
-                <p className="text-xs font-semibold text-[#1F1535]">
+              <div className="pt-3 border-t border-[var(--color-hairline)] space-y-2">
+                <p className="text-xs font-semibold text-[var(--color-ink)]">
                   Lượt gọi TTS hôm nay ({ttsUsage.ptDate}, giờ Thái Bình Dương)
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
@@ -902,17 +902,17 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                     return (
                       <span
                         key={slot.id}
-                        className="px-2.5 py-1 rounded-full bg-[#F4EEF9] text-[#1F1535] tabular-nums"
+                        className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--color-ink)] tabular-nums"
                       >
                         Key #{idx + 1} ({slot.label}): <strong>{count}</strong> lượt
                       </span>
                     );
                   })}
-                  <span className="px-2.5 py-1 rounded-full bg-[#F4EEF9] text-[#1F1535] tabular-nums">
+                  <span className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--color-ink)] tabular-nums">
                     Key hệ thống: <strong>{ttsUsage.counts.sys ?? 0}</strong> lượt
                   </span>
                 </div>
-                <p className="text-[11px] text-[#5A5A5A]">
+                <p className="text-[11px] text-[var(--color-muted)]">
                   Số liệu ước tính theo máy này; hạn mức thực tế tính theo project Google Cloud và đặt lại lúc nửa đêm giờ Thái Bình Dương.
                 </p>
               </div>
@@ -943,7 +943,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
           </div>
 
           {errorLogs.length > 0 ? (
-            <div className="max-h-36 overflow-y-auto rounded-[10px] bg-[#F4EEF9] p-2.5 text-xs font-mono text-[#1F1535] space-y-1">
+            <div className="max-h-36 overflow-y-auto rounded-[10px] bg-[var(--bg-subtle)] p-2.5 text-xs font-mono text-[var(--color-ink)] space-y-1">
               {errorLogs
                 .slice(-5)
                 .reverse()
@@ -954,7 +954,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
                 ))}
             </div>
           ) : (
-            <p className="text-xs text-[#5A5A5A]">
+            <p className="text-xs text-[var(--color-muted)]">
               Chưa ghi nhận lỗi nào trên thiết bị này.
             </p>
           )}
@@ -965,23 +965,23 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
         title="Cài vào màn hình chính"
         subtitle="Mở nhanh Tòa soạn HUỆ TÍM như ứng dụng độc lập trên điện thoại."
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-[#1F1535]">
-          <div className="p-3 rounded-[10px] bg-[#F4EEF9]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-[var(--color-ink)]">
+          <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)]">
             <p className="font-semibold flex items-center gap-1.5">
-              <Smartphone className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+              <Smartphone className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               <span>iPhone / iPad (Safari)</span>
             </p>
-            <p className="text-[#5A5A5A] mt-1">
+            <p className="text-[var(--color-muted)] mt-1">
               Mở bằng Safari → bấm nút <strong>Chia sẻ</strong> (ô vuông có mũi
               tên lên) → chọn <strong>Thêm vào MH chính</strong>.
             </p>
           </div>
-          <div className="p-3 rounded-[10px] bg-[#F4EEF9]">
+          <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)]">
             <p className="font-semibold flex items-center gap-1.5">
-              <Smartphone className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+              <Smartphone className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               <span>Android (Chrome)</span>
             </p>
-            <p className="text-[#5A5A5A] mt-1">
+            <p className="text-[var(--color-muted)] mt-1">
               Mở bằng Chrome → bấm biểu tượng <strong>⋮</strong> (góc trên bên
               phải) → chọn <strong>Cài đặt ứng dụng</strong> hoặc{' '}
               <strong>Thêm vào màn hình chính</strong>.
@@ -997,7 +997,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
         >
           <div className="space-y-3">
             <div>
-              <p className="text-xs font-semibold text-[#5A5A5A] mb-2">
+              <p className="text-xs font-semibold text-[var(--color-muted)] mb-2">
                 Thể loại ({genres.length})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1007,7 +1007,7 @@ export default function PersonalizationPage({ uid }: { uid: string }) {
               </div>
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#5A5A5A] mb-2">
+              <p className="text-xs font-semibold text-[var(--color-muted)] mb-2">
                 Giọng điệu ({styles.length})
               </p>
               <div className="flex flex-wrap gap-2">

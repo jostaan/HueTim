@@ -57,7 +57,10 @@ import {
 } from '../services/audioIdbCache.ts';
 import { runAudioJob, type AudioJobProgress } from '../services/audioJob.ts';
 import { AudioStore, type StoredAudioMeta } from '../services/audioStore.ts';
-import { getOrCreatePodcastJingle } from '../services/jingle.ts';
+import {
+  estimatePodcastDurationSec,
+  formatEstimatedDurationVi,
+} from '../services/workflowClient.ts';
 import {
   BrowserSpeechFallback,
   downloadMp3Bytes,
@@ -100,6 +103,7 @@ export interface AudioPlayerCardProps {
   onApplyCastRecommendations?: (
     nextOverrides: Record<string, CastOverrideSetting>
   ) => void;
+  autoStartNonce?: number;
 }
 
 function formatDurationMs(ms: number): string {
@@ -123,6 +127,7 @@ export function AudioPlayerCard({
   online,
   onPodcastUpdated,
   onApplyCastRecommendations,
+  autoStartNonce = 0,
 }: AudioPlayerCardProps) {
   const { showToast } = useToast();
 
@@ -188,6 +193,7 @@ export function AudioPlayerCard({
   const speechRef = useRef<BrowserSpeechFallback | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recommendAbortRef = useRef<AbortController | null>(null);
+  const handledAutoStartNonceRef = useRef<number>(0);
 
   const [playerSnap, setPlayerSnap] = useState<SegmentedPlayerSnapshot>({
     isPlaying: false,
@@ -836,6 +842,43 @@ export function AudioPlayerCard({
     return Math.max(0, plan.segments - alreadySaved);
   }, [plan, hasIdbCache, storedMeta]);
 
+  const estimatedWords = useMemo(() => {
+    const src = (plan?.spokenPreview || text).trim();
+    return src ? src.split(/\s+/).filter(Boolean).length : 0;
+  }, [plan?.spokenPreview, text]);
+  const estimatedDurationSec = useMemo(
+    () => estimatePodcastDurationSec(estimatedWords),
+    [estimatedWords]
+  );
+  const estimatedDurationLabel = useMemo(
+    () => formatEstimatedDurationVi(estimatedDurationSec),
+    [estimatedDurationSec]
+  );
+
+  // Trigger plan + segment synthesis exactly once per explicit click on the parent "Tạo Podcast" button
+  useEffect(() => {
+    if (
+      !autoStartNonce ||
+      autoStartNonce === handledAutoStartNonceRef.current ||
+      !online ||
+      !text.trim() ||
+      jobRunning ||
+      !plan
+    ) {
+      return;
+    }
+    handledAutoStartNonceRef.current = autoStartNonce;
+    if (remainingSegmentsToGenerate === 0) {
+      showToast(
+        'Bản Podcast đã có sẵn — bấm Nghe bản đã lưu (0 lượt TTS).',
+        'info'
+      );
+      return;
+    }
+    void startSynthesisAndPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartNonce, online, text, jobRunning, plan, remainingSegmentsToGenerate]);
+
   const hasCurrentReadyAudio = hasIdbCache || storedMeta?.status === 'complete';
   const hasPreviousVersionAvailable =
     Boolean(savedPodcast?.audioId) &&
@@ -888,15 +931,15 @@ export function AudioPlayerCard({
       subtitle="Đọc nguyên văn bằng MP3 CBR 48 kbps theo từng đoạn; hỗ trợ phối nhạc hiệu mở đầu, nhạc nền và xuất file có nhạc hoặc file gốc."
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#999999]/20">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--color-hairline)]">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold ${
                 jobRunning
-                  ? 'bg-[#FFF8EB] text-[#8A5200]'
+                  ? 'bg-[#FDF3DF] dark:bg-[#3A2B14] text-[#8A5200] dark:text-[#F0B85A]'
                   : hasCurrentReadyAudio
-                    ? 'bg-[#E9F5E8] text-[#2E7527]'
-                    : 'bg-[#F4EEF9] text-[#622599]'
+                    ? 'bg-[#E4EFE6] dark:bg-[#1E3A26] text-[#245C36] dark:text-[#7CD196]'
+                    : 'bg-[var(--bg-subtle)] text-[#245C36] dark:text-[#7CD196]'
               }`}
             >
               <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
@@ -904,16 +947,16 @@ export function AudioPlayerCard({
             </span>
 
             {plan ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#F4EEF9] text-[#1F1535] font-medium">
+              <span className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--color-ink)] font-medium">
                 Nhịp đọc: <strong>{plan.rhythmLabel}</strong>
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#5A5A5A]">
+          <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
             {storedMeta || oldAudioMeta ? (
               <span
-                className="inline-flex items-center gap-1 text-[#2E7527] font-medium"
+                className="inline-flex items-center gap-1 text-[#245C36] dark:text-[#7CD196] font-medium"
                 title="Đã lưu trên đám mây Firestore"
               >
                 <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
@@ -922,7 +965,7 @@ export function AudioPlayerCard({
             ) : null}
             {hasIdbCache || oldAudioHasIdb ? (
               <span
-                className="inline-flex items-center gap-1 text-[#622599] font-medium"
+                className="inline-flex items-center gap-1 text-[#245C36] dark:text-[#7CD196] font-medium"
                 title="Đã cache trên trình duyệt (phát lại 0 lượt TTS)"
               >
                 <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
@@ -957,7 +1000,7 @@ export function AudioPlayerCard({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <span className="text-[11px] text-[#5A5A5A]">
+          <span className="text-[11px] text-[var(--color-muted)]">
             Cần AI đọc qua kịch bản và đề xuất giọng + phân vai phù hợp?
           </span>
           <Button
@@ -968,7 +1011,7 @@ export function AudioPlayerCard({
             disabled={!online || !text.trim() || jobRunning || recommendingVoice}
             onClick={() => void handleRequestVoiceRecommendation()}
           >
-            <Wand2 className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+            <Wand2 className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
             AI gợi ý giọng tối ưu
           </Button>
         </div>
@@ -977,10 +1020,10 @@ export function AudioPlayerCard({
           <div
             role="region"
             aria-label="Đề xuất phương án giọng tối ưu"
-            className="p-3 rounded-[12px] border border-[#622599]/35 bg-[#F4EEF9]/80 space-y-2.5 text-xs text-[#1F1535]"
+            className="p-3 rounded-[12px] border border-[#245C36]/35 bg-[var(--bg-subtle)] space-y-2.5 text-xs text-[var(--color-ink)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#622599]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#245C36] dark:text-[#7CD196]">
                 <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Đề xuất phương án giọng tối ưu
               </span>
@@ -989,47 +1032,47 @@ export function AudioPlayerCard({
               ) : null}
             </div>
 
-            <div className="p-2.5 rounded-[10px] bg-white border border-[#999999]/25 space-y-1">
+            <div className="p-2.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--color-hairline)] space-y-1">
               <p>
                 <strong>Giọng chính đề xuất:</strong>{' '}
-                <span className="text-[#622599] font-semibold">
+                <span className="text-[#245C36] dark:text-[#7CD196] font-semibold">
                   {voiceRecommendation.recommendedVoiceLabel}
                 </span>
                 {voiceRecommendation.recommendedVoiceModeLabel ? (
-                  <span className="text-[#5A5A5A]">
+                  <span className="text-[var(--color-muted)]">
                     {' '}
                     ({voiceRecommendation.recommendedVoiceModeLabel})
                   </span>
                 ) : null}
               </p>
-              <p className="text-[#5A5A5A]">{voiceRecommendation.reasonVi}</p>
+              <p className="text-[var(--color-muted)]">{voiceRecommendation.reasonVi}</p>
             </div>
 
             {voiceRecommendation.castRecommendations.length > 0 ? (
               <div className="space-y-1">
-                <p className="font-semibold text-[#1F1535]">
+                <p className="font-semibold text-[var(--color-ink)]">
                   Phân vai đề xuất ({voiceRecommendation.castRecommendations.length} nhân vật):
                 </p>
                 <div className="space-y-1">
                   {voiceRecommendation.castRecommendations.map((item) => (
                     <div
                       key={item.speaker}
-                      className="p-2 rounded-[8px] bg-white border border-[#999999]/20"
+                      className="p-2 rounded-[8px] bg-[var(--bg-card)] border border-[var(--color-hairline)]"
                     >
-                      <span className="font-semibold text-[#1F1535]">
+                      <span className="font-semibold text-[var(--color-ink)]">
                         {item.speaker}
                       </span>{' '}
-                      <span className="text-[#5A5A5A]">→</span>{' '}
-                      <span className="font-semibold text-[#622599]">
+                      <span className="text-[var(--color-muted)]">→</span>{' '}
+                      <span className="font-semibold text-[#245C36] dark:text-[#7CD196]">
                         {item.voiceLabel}
                       </span>
                       {item.voiceMode === 'alternate' && item.voiceModeLabel ? (
-                        <span className="text-[#5A5A5A]">
+                        <span className="text-[var(--color-muted)]">
                           {' '}
                           ({item.voiceModeLabel})
                         </span>
                       ) : null}
-                      <span className="block text-[11px] text-[#5A5A5A] mt-0.5">
+                      <span className="block text-[11px] text-[var(--color-muted)] mt-0.5">
                         {item.reasonVi}
                       </span>
                     </div>
@@ -1064,13 +1107,13 @@ export function AudioPlayerCard({
         (plan.dialogueAnalysis.isMultiSpeaker ||
           (plan.dialogueAnalysis.cast.length === 1 &&
             plan.dialogueAnalysis.cast[0].speaker !== 'Người dẫn chuyện')) ? (
-          <div className="p-2.5 rounded-[10px] bg-[#FAF8FC] border border-[#622599]/20 space-y-1.5 text-xs">
+          <div className="p-2.5 rounded-[10px] bg-[var(--bg-subtle)] border border-[#245C36]/20 space-y-1.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F1535]">
-                <Users className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-ink)]">
+                <Users className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                 Phân vai hội thoại ({plan.dialogueAnalysis.cast.length} nhân vật)
               </span>
-              <span className="text-[11px] text-[#5A5A5A]">
+              <span className="text-[11px] text-[var(--color-muted)]">
                 Chỉnh giọng từng nhân vật ở bảng Phân vai ngay trên bản thảo
               </span>
             </div>
@@ -1082,11 +1125,11 @@ export function AudioPlayerCard({
                 return (
                   <span
                     key={member.speaker}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white border border-[#999999]/30 text-[11px] text-[#1F1535]"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-card)] border border-[var(--color-hairline)] text-[11px] text-[var(--color-ink)]"
                   >
                     <strong>{member.speaker}</strong>
-                    <span className="text-[#5A5A5A]">→</span>
-                    <span className="text-[#622599] font-medium">{vLabel}</span>
+                    <span className="text-[var(--color-muted)]">→</span>
+                    <span className="text-[#245C36] dark:text-[#7CD196] font-medium">{vLabel}</span>
                   </span>
                 );
               })}
@@ -1095,10 +1138,10 @@ export function AudioPlayerCard({
         ) : null}
 
         {staleNotice ? (
-          <div className="p-3 rounded-[12px] bg-[#FFF8EB] border border-[#DD7500]/40 space-y-2.5 text-xs text-[#1F1535]">
+          <div className="p-3 rounded-[12px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/40 space-y-2.5 text-xs text-[var(--color-ink)]">
             <div className="flex items-start gap-2">
               <AlertTriangle
-                className="w-4 h-4 text-[#DD7500] shrink-0 mt-0.5"
+                className="w-4 h-4 text-[#8A5200] dark:text-[#F0B85A] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span className="font-medium">{staleNotice}</span>
@@ -1127,23 +1170,23 @@ export function AudioPlayerCard({
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A5A5A]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
             {plan ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4EEF9] font-semibold text-[#622599] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] font-semibold text-[#245C36] dark:text-[#7CD196] tabular-nums">
                 {remainingSegmentsToGenerate === 0
-                  ? `Đã sẵn sàng (${plan.segments} đoạn · 0 lượt TTS)`
-                  : `Ước tính ${plan.segments} đoạn · cần ${remainingSegmentsToGenerate} lượt TTS`}
+                  ? `Đã sẵn sàng (${plan.segments} đoạn · ${estimatedDurationLabel} · 0 lượt TTS)`
+                  : `Ước tính ${plan.segments} đoạn · ${estimatedDurationLabel} · cần ${remainingSegmentsToGenerate} lượt TTS`}
               </span>
             ) : null}
             {mixSettings.introId !== 'none' ? (
-              <span className="inline-flex items-center gap-1 text-xs text-[#622599] font-medium">
-                <Sparkles className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 text-xs text-[#245C36] dark:text-[#7CD196] font-medium">
+                <Sparkles className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                 Nhạc hiệu: {getIntroTrack(mixSettings.introId).name.split('(')[0].trim()}
               </span>
             ) : null}
             {mixSettings.bgmId !== 'none' ? (
-              <span className="inline-flex items-center gap-1 text-xs text-[#8A5200] font-medium">
-                <Music2 className="w-3.5 h-3.5 text-[#8A5200]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 text-xs text-[#8A5200] dark:text-[#F0B85A] font-medium">
+                <Music2 className="w-3.5 h-3.5 text-[#8A5200] dark:text-[#F0B85A]" aria-hidden="true" />
                 Nhạc nền: {getBgmTrack(mixSettings.bgmId).name.split('(')[0].trim()}
               </span>
             ) : null}
@@ -1162,9 +1205,9 @@ export function AudioPlayerCard({
             ) : (
               <Button
                 variant="primary"
-                size="sm"
                 disabled={!online || !text.trim()}
                 onClick={handleTogglePlayPause}
+                className="min-h-[48px] px-5 text-[15px] shadow-sm"
               >
                 {playerSnap.isPlaying ? (
                   <>
@@ -1195,12 +1238,12 @@ export function AudioPlayerCard({
         </div>
 
         {plan?.spokenPreview ? (
-          <div className="border border-[#999999]/25 rounded-[12px] bg-[#FAF8FC]">
+          <div className="border border-[var(--color-hairline)] rounded-[12px] bg-[var(--bg-subtle)]">
             <button
               type="button"
               onClick={() => setShowSpokenPreview((prev) => !prev)}
               aria-expanded={showSpokenPreview}
-              className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#1F1535] cursor-pointer"
+              className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-ink)] cursor-pointer"
             >
               <span>
                 Văn bản sẽ được đọc
@@ -1209,13 +1252,13 @@ export function AudioPlayerCard({
                   : ''}
               </span>
               {showSpokenPreview ? (
-                <ChevronUp className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                <ChevronUp className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+                <ChevronDown className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               )}
             </button>
             {showSpokenPreview ? (
-              <div className="px-3 pb-3 pt-1 border-t border-[#999999]/20 text-xs text-[#1F1535] whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto">
+              <div className="px-3 pb-3 pt-1 border-t border-[var(--color-hairline)] text-xs text-[var(--color-ink)] whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto">
                 {plan.spokenPreview}
               </div>
             ) : null}
@@ -1223,28 +1266,31 @@ export function AudioPlayerCard({
         ) : null}
 
         {planError ? (
-          <p className="text-xs text-[#C42F1C]">{planError}</p>
+          <p className="text-xs text-[#B42A1B] dark:text-[#FF8A7A]">{planError}</p>
         ) : null}
 
         {progress && (jobRunning || progress.phase === 'completed') ? (
-          <div className="p-3 rounded-[12px] bg-[#F4EEF9] space-y-1.5 text-xs text-[#1F1535]">
+          <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] space-y-1.5 text-xs text-[var(--color-ink)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">
                 {jobRunning
                   ? progress.phase === 'loading_cache'
                     ? `Đang nạp đoạn ${progress.currentSegment}/${progress.totalSegments} từ kho lưu…`
                     : progress.totalSegments > 0
-                      ? `Đang tạo đoạn ${progress.currentSegment}/${progress.totalSegments} (nghe được phần đã xong)…`
+                      ? `Đang tạo đoạn ${progress.currentSegment}/${progress.totalSegments} · dự kiến nghe ${estimatedDurationLabel} (còn ≈ ${Math.max(
+                          1,
+                          (progress.totalSegments - progress.currentSegment + 1) * 12
+                        )}s)…`
                       : 'Đang chuẩn bị phân đoạn…'
                   : progress.source === 'idb'
                     ? 'Đang phát từ bộ nhớ trên máy (0 lượt TTS).'
                     : progress.source === 'firestore'
                       ? 'Đã nạp bản đọc từ đám mây (0 lượt TTS).'
-                      : `Đã tạo xong ${progress.totalSegments} đoạn âm thanh.`}
+                      : `Đã tạo xong ${progress.totalSegments} đoạn âm thanh (${estimatedDurationLabel}).`}
               </span>
               <div className="flex items-center gap-1.5">
                 {progress.model ? (
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-[#999999]/30">
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--color-hairline)]">
                     {progress.model}
                   </span>
                 ) : null}
@@ -1254,9 +1300,9 @@ export function AudioPlayerCard({
               </div>
             </div>
             {progress.totalSegments > 1 ? (
-              <div className="w-full h-1.5 rounded-full bg-white overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[var(--bg-card)] border border-[var(--color-hairline)] overflow-hidden">
                 <div
-                  className="h-full bg-[#622599] transition-all"
+                  className="h-full bg-[#245C36] dark:bg-[#49A668] transition-all duration-200"
                   style={{
                     width: `${Math.min(
                       100,
@@ -1276,9 +1322,9 @@ export function AudioPlayerCard({
         ) : null}
 
         {cloudFullNotice ? (
-          <div className="p-3 rounded-[12px] bg-[#FFF8EB] border border-[#DD7500]/40 flex items-start gap-2 text-xs text-[#1F1535]">
+          <div className="p-3 rounded-[12px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/40 flex items-start gap-2 text-xs text-[var(--color-ink)]">
             <AlertTriangle
-              className="w-4 h-4 text-[#DD7500] shrink-0 mt-0.5"
+              className="w-4 h-4 text-[#8A5200] dark:text-[#F0B85A] shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <span>{cloudFullNotice}</span>
@@ -1286,18 +1332,18 @@ export function AudioPlayerCard({
         ) : null}
 
         {/* Phối nhạc hiệu mở đầu và Nhạc nền Podcast */}
-        <div className="border border-[#999999]/30 rounded-[12px] bg-[#FAF8FC] overflow-hidden">
+        <div className="border border-[var(--color-hairline)] rounded-[12px] bg-[var(--bg-subtle)] overflow-hidden">
           <button
             type="button"
             onClick={() => setShowMixPanel((prev) => !prev)}
             aria-expanded={showMixPanel}
-            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#1F1535] bg-[#F4EEF9]/60 hover:bg-[#F4EEF9] transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-ink)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+              <Sliders className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               <span>Phối nhạc hiệu mở đầu &amp; Nhạc nền</span>
               {(mixSettings.introId !== 'none' || mixSettings.bgmId !== 'none') && (
-                <span className="px-2 py-0.5 rounded-full bg-[#622599] text-white text-[11px] font-normal">
+                <span className="px-2 py-0.5 rounded-full bg-[#245C36] dark:bg-[#3A8C55] text-white text-[11px] font-normal">
                   {mixSettings.introId !== 'none' && mixSettings.bgmId !== 'none'
                     ? '2 hiệu ứng'
                     : '1 hiệu ứng'}
@@ -1305,22 +1351,22 @@ export function AudioPlayerCard({
               )}
             </div>
             {showMixPanel ? (
-              <ChevronUp className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+              <ChevronUp className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-[#622599]" aria-hidden="true" />
+              <ChevronDown className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
             )}
           </button>
 
           {showMixPanel ? (
-            <div className="p-3.5 space-y-4 text-xs border-t border-[#999999]/20">
+            <div className="p-3.5 space-y-4 text-xs border-t border-[var(--color-hairline)]">
               {/* Intro Selection */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="intro-select" className="font-semibold text-[#1F1535] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+                  <label htmlFor="intro-select" className="font-semibold text-[var(--color-ink)] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                     1. Nhạc hiệu mở đầu (Intro)
                   </label>
-                  <span className="text-[11px] text-[#5A5A5A]">
+                  <span className="text-[11px] text-[var(--color-muted)]">
                     Phát đầu tiên (3–8s) có Fade-in / Fade-out
                   </span>
                 </div>
@@ -1332,7 +1378,7 @@ export function AudioPlayerCard({
                     onChange={(e) =>
                       setMixSettings((prev) => ({ ...prev, introId: e.target.value }))
                     }
-                    className="flex-1 min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[#999999]/35 bg-white text-xs text-[#1F1535] font-medium focus:outline-none focus:ring-2 focus:ring-[#622599]"
+                    className="flex-1 min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-xs text-[var(--color-ink)] font-medium focus:outline-none focus:ring-2 focus:ring-[#245C36]"
                   >
                     <option value="none">Không sử dụng (vào thẳng giọng đọc)</option>
                     <optgroup label="Nhạc hiệu Hướng đạo">
@@ -1360,7 +1406,7 @@ export function AudioPlayerCard({
                     >
                       {previewingTrackId === mixSettings.introId ? (
                         <>
-                          <Square className="w-3.5 h-3.5 text-[#C42F1C]" aria-hidden="true" />
+                          <Square className="w-3.5 h-3.5 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                           Dừng
                         </>
                       ) : (
@@ -1376,10 +1422,10 @@ export function AudioPlayerCard({
                 {mixSettings.introId !== 'none' ? (() => {
                   const introTrack = getIntroTrack(mixSettings.introId);
                   return (
-                    <div className="pl-1 space-y-0.5 text-[11px] text-[#5A5A5A]">
+                    <div className="pl-1 space-y-0.5 text-[11px] text-[var(--color-muted)]">
                       <p>{introTrack.description}</p>
                       {introTrack.sourceCredit ? (
-                        <p className="text-[10px] text-[#5A5A5A]">
+                        <p className="text-[10px] text-[var(--color-muted)]">
                           Nguồn mở: {introTrack.sourceCredit} ({introTrack.license})
                         </p>
                       ) : null}
@@ -1391,11 +1437,11 @@ export function AudioPlayerCard({
               {/* BGM Selection */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="bgm-select" className="font-semibold text-[#1F1535] flex items-center gap-1.5">
-                    <Music2 className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+                  <label htmlFor="bgm-select" className="font-semibold text-[var(--color-ink)] flex items-center gap-1.5">
+                    <Music2 className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                     2. Nhạc nền (Background Music)
                   </label>
-                  <span className="text-[11px] text-[#5A5A5A]">
+                  <span className="text-[11px] text-[var(--color-muted)]">
                     Chạy song song với giọng đọc, tự động lặp &amp; Fade-out
                   </span>
                 </div>
@@ -1407,7 +1453,7 @@ export function AudioPlayerCard({
                     onChange={(e) =>
                       setMixSettings((prev) => ({ ...prev, bgmId: e.target.value }))
                     }
-                    className="flex-1 min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[#999999]/35 bg-white text-xs text-[#1F1535] font-medium focus:outline-none focus:ring-2 focus:ring-[#622599]"
+                    className="flex-1 min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-xs text-[var(--color-ink)] font-medium focus:outline-none focus:ring-2 focus:ring-[#245C36]"
                   >
                     {BGM_TRACKS.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -1425,7 +1471,7 @@ export function AudioPlayerCard({
                     >
                       {previewingTrackId === mixSettings.bgmId ? (
                         <>
-                          <Square className="w-3.5 h-3.5 text-[#C42F1C]" aria-hidden="true" />
+                          <Square className="w-3.5 h-3.5 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                           Dừng
                         </>
                       ) : (
@@ -1441,10 +1487,10 @@ export function AudioPlayerCard({
                 {mixSettings.bgmId !== 'none' ? (() => {
                   const bgmTrack = getBgmTrack(mixSettings.bgmId);
                   return (
-                    <div className="pl-1 space-y-0.5 text-[11px] text-[#5A5A5A]">
+                    <div className="pl-1 space-y-0.5 text-[11px] text-[var(--color-muted)]">
                       <p>{bgmTrack.description}</p>
                       {bgmTrack.sourceCredit ? (
-                        <p className="text-[10px] text-[#5A5A5A]">
+                        <p className="text-[10px] text-[var(--color-muted)]">
                           Nguồn mở: {bgmTrack.sourceCredit} ({bgmTrack.license})
                         </p>
                       ) : null}
@@ -1454,14 +1500,14 @@ export function AudioPlayerCard({
               </div>
 
               {/* Dual Volume Sliders */}
-              <div className="pt-2 border-t border-[#999999]/20 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="pt-2 border-t border-[var(--color-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#1F1535] flex items-center gap-1">
-                      <Volume2 className="w-3.5 h-3.5 text-[#622599]" aria-hidden="true" />
+                    <span className="font-semibold text-[var(--color-ink)] flex items-center gap-1">
+                      <Volume2 className="w-3.5 h-3.5 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
                       Âm lượng giọng đọc:
                     </span>
-                    <span className="font-mono font-bold text-[#622599] tabular-nums">
+                    <span className="font-mono font-bold text-[#245C36] dark:text-[#7CD196] tabular-nums">
                       {Math.round(mixSettings.voiceVolume * 100)}%
                     </span>
                   </div>
@@ -1477,9 +1523,9 @@ export function AudioPlayerCard({
                       }))
                     }
                     aria-label="Âm lượng giọng đọc"
-                    className="w-full accent-[#622599] cursor-pointer"
+                    className="w-full accent-[#245C36] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#5A5A5A]">
+                  <div className="flex justify-between text-[10px] text-[var(--color-muted)]">
                     <span>0% (tắt tiếng)</span>
                     <span>Mặc định 100%</span>
                   </div>
@@ -1487,11 +1533,11 @@ export function AudioPlayerCard({
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#1F1535] flex items-center gap-1">
-                      <Volume1 className="w-3.5 h-3.5 text-[#8A5200]" aria-hidden="true" />
+                    <span className="font-semibold text-[var(--color-ink)] flex items-center gap-1">
+                      <Volume1 className="w-3.5 h-3.5 text-[#8A5200] dark:text-[#F0B85A]" aria-hidden="true" />
                       Âm lượng nhạc nền:
                     </span>
-                    <span className="font-mono font-bold text-[#8A5200] tabular-nums">
+                    <span className="font-mono font-bold text-[#8A5200] dark:text-[#F0B85A] tabular-nums">
                       {Math.round(mixSettings.bgmVolume * 100)}%
                     </span>
                   </div>
@@ -1507,9 +1553,9 @@ export function AudioPlayerCard({
                       }))
                     }
                     aria-label="Âm lượng nhạc nền"
-                    className="w-full accent-[#DD7500] cursor-pointer"
+                    className="w-full accent-[#8A5200] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#5A5A5A]">
+                  <div className="flex justify-between text-[10px] text-[var(--color-muted)]">
                     <span>0%</span>
                     <span>Mặc định 25% (khuyên dùng 20–30%)</span>
                     <span>100%</span>
@@ -1521,8 +1567,8 @@ export function AudioPlayerCard({
         </div>
 
         {playerSnap.loadedSegmentsCount > 0 ? (
-          <div className="p-3 rounded-[12px] border border-[#999999]/30 bg-white space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A5A5A] tabular-nums">
+          <div className="p-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)] tabular-nums">
               <span>
                 {(() => {
                   const activeSegSpeaker =
@@ -1560,7 +1606,7 @@ export function AudioPlayerCard({
                 void playerRef.current?.seekToMs(Number(e.target.value));
               }}
               aria-label="Vị trí phát âm thanh"
-              className="w-full accent-[#622599] cursor-pointer"
+              className="w-full accent-[#245C36] cursor-pointer"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1572,8 +1618,8 @@ export function AudioPlayerCard({
                     onClick={() => playerRef.current?.setPlaybackRate(rate)}
                     className={`min-h-[36px] px-2.5 py-1 rounded-[8px] text-xs font-semibold cursor-pointer ${
                       Math.abs(playerSnap.playbackRate - rate) < 0.001
-                        ? 'bg-[#622599] text-white'
-                        : 'bg-[#F4EEF9] text-[#1F1535]'
+                        ? 'bg-[#245C36] dark:bg-[#3A8C55] text-white'
+                        : 'bg-[var(--bg-subtle)] text-[var(--color-ink)]'
                     }`}
                   >
                     {rate === BASE_SPEED ? `${rate}× (chuẩn)` : `${rate}×`}
@@ -1629,7 +1675,7 @@ export function AudioPlayerCard({
                     disabled={exportingMix}
                     onClick={() => void handleDeleteAudio()}
                   >
-                    <Trash2 className="w-4 h-4 text-[#C42F1C]" aria-hidden="true" />
+                    <Trash2 className="w-4 h-4 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                     Xóa âm thanh
                   </Button>
                 ) : null}
@@ -1637,14 +1683,14 @@ export function AudioPlayerCard({
             </div>
 
             {exportingMix && exportProgress ? (
-              <div className="pt-2 border-t border-[#999999]/20 space-y-1 text-xs text-[#1F1535]">
+              <div className="pt-2 border-t border-[var(--color-hairline)] space-y-1 text-xs text-[var(--color-ink)]">
                 <div className="flex justify-between font-medium">
                   <span>{exportProgress.message}</span>
-                  <span className="font-mono text-[#622599]">{exportProgress.percent}%</span>
+                  <span className="font-mono text-[#245C36] dark:text-[#7CD196]">{exportProgress.percent}%</span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#F4EEF9] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                   <div
-                    className="h-full bg-[#622599] transition-all duration-300"
+                    className="h-full bg-[#245C36] dark:bg-[#3A8C55] transition-all duration-300"
                     style={{ width: `${exportProgress.percent}%` }}
                   />
                 </div>
@@ -1652,8 +1698,8 @@ export function AudioPlayerCard({
             ) : null}
           </div>
         ) : hasStoredAudio && !jobRunning ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-[12px] bg-white border border-[#999999]/30">
-            <span className="text-xs text-[#5A5A5A]">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-[12px] bg-[var(--bg-card)] border border-[var(--color-hairline)]">
+            <span className="text-xs text-[var(--color-muted)]">
               Có bản âm thanh đã lưu sẵn cho nội dung này.
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -1700,7 +1746,7 @@ export function AudioPlayerCard({
                 disabled={exportingMix}
                 onClick={() => void handleDeleteAudio()}
               >
-                <Trash2 className="w-4 h-4 text-[#C42F1C]" aria-hidden="true" />
+                <Trash2 className="w-4 h-4 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                 Xóa bản lưu cũ
               </Button>
             </div>
@@ -1708,8 +1754,8 @@ export function AudioPlayerCard({
         ) : null}
 
         {errorState ? (
-          <div className="p-3 rounded-[12px] bg-[#FFF5F5] border border-[#C42F1C]/30 space-y-2.5 text-xs text-[#1F1535]">
-            <p className="text-[#C42F1C] font-medium">{errorState.message}</p>
+          <div className="p-3 rounded-[12px] bg-[#B42A1B]/10 border border-[#B42A1B]/30 space-y-2.5 text-xs text-[var(--color-ink)]">
+            <p className="text-[#B42A1B] dark:text-[#FF8A7A] font-medium">{errorState.message}</p>
             <div className="flex flex-wrap gap-2">
               {errorState.canSwitchNextModel ? (
                 <Button
@@ -1746,7 +1792,7 @@ export function AudioPlayerCard({
         ) : null}
 
         {browserSpeechActive ? (
-          <div className="p-3 rounded-[12px] bg-[#FFF8EB] border border-[#DD7500]/40 flex flex-wrap items-center justify-between gap-2 text-xs text-[#1F1535]">
+          <div className="p-3 rounded-[12px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/40 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink)]">
             <span>
               Đang dùng giọng trình duyệt: không lưu được và không tải xuống MP3.
             </span>

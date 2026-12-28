@@ -308,17 +308,17 @@ export function ContentDetailSheet({
               {styleLabel ? <Chip label={styleLabel} colorIndex={3} /> : null}
             </div>
 
-            <h3 className="font-article-title text-xl font-bold text-[#1F1535] leading-snug">
+            <h3 className="font-article-title text-xl font-bold text-[var(--color-ink)] leading-snug">
               {title}
             </h3>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A5A5A]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
               {doc.updatedAt ? <span>Cập nhật: {formatDateVi(doc.updatedAt)}</span> : null}
               {profile?.penName ? <span>· Bút danh: {profile.penName}</span> : null}
             </div>
 
             {staleAudio ? (
-              <div className="p-2.5 rounded-[10px] bg-[#FFF8EB] border border-[#DD7500]/45 flex items-center gap-2 text-xs font-medium text-[#8A5200]">
+              <div className="p-2.5 rounded-[10px] bg-[#FDF3DF] dark:bg-[#3A2B14] border border-[#8A5200]/45 flex items-center gap-2 text-xs font-medium text-[#8A5200] dark:text-[#F0B85A]">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Nội dung đã sửa sau khi tạo giọng</span>
               </div>
@@ -358,7 +358,7 @@ export function ContentDetailSheet({
               }
             >
               {copiedKey === 'social' ? (
-                <Check className="w-4 h-4 text-[#2E7527]" aria-hidden="true" />
+                <Check className="w-4 h-4 text-[#245C36] dark:text-[#7CD196]" aria-hidden="true" />
               ) : (
                 <Copy className="w-4 h-4" aria-hidden="true" />
               )}
@@ -392,8 +392,8 @@ export function ContentDetailSheet({
                 onPodcastUpdated={(next) => onDocPodcastUpdated(doc.id, next)}
               />
             ) : (
-              <div className="p-3 rounded-[12px] border border-[#999999]/25 bg-[#FAF8FC] flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[#5A5A5A]">
+              <div className="p-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-[var(--color-muted)]">
                   Tạo bản đọc Podcast ngay từ nội dung này.
                 </span>
                 <Button
@@ -407,23 +407,23 @@ export function ContentDetailSheet({
               </div>
             )
           ) : (
-            <div className="p-3 rounded-[12px] border border-[#999999]/25 bg-[#FAF8FC] text-xs text-[#5A5A5A]">
+            <div className="p-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-subtle)] text-xs text-[var(--color-muted)]">
               Chưa có bản thảo hoàn chỉnh để đọc Podcast. Bấm &ldquo;Mở trong Viết để sửa&rdquo; để tạo nội dung trước.
             </div>
           )}
 
           {/* Content text preview */}
-          <div className="p-3.5 rounded-[12px] border border-[#999999]/25 bg-[#FAF8FC] space-y-2">
-            <p className="text-xs font-semibold text-[#5A5A5A]">
+          <div className="p-3.5 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-subtle)] space-y-2">
+            <p className="text-xs font-semibold text-[var(--color-muted)]">
               {hasDraftText ? 'Nội dung bản thảo' : 'Ý tưởng'}
             </p>
-            <div className="article-body text-sm text-[#1F1535] whitespace-pre-wrap max-h-64 overflow-y-auto">
+            <div className="article-body text-sm text-[var(--color-ink)] whitespace-pre-wrap max-h-64 overflow-y-auto">
               {plainBody || 'Chưa có nội dung văn bản.'}
             </div>
           </div>
 
           {/* Delete actions */}
-          <div className="pt-2 border-t border-[#999999]/20 flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-2 border-t border-[var(--color-hairline)] flex flex-wrap items-center justify-between gap-2">
             {hasAudio ? (
               <Button
                 variant="ghost"
@@ -431,7 +431,7 @@ export function ContentDetailSheet({
                 disabled={!online}
                 onClick={() => void openDeletePodcastModal()}
               >
-                <Trash2 className="w-4 h-4 text-[#C42F1C]" aria-hidden="true" />
+                <Trash2 className="w-4 h-4 text-[#B42A1B] dark:text-[#FF8A7A]" aria-hidden="true" />
                 Xóa podcast
               </Button>
             ) : (
@@ -457,9 +457,9 @@ export function ContentDetailSheet({
         onClose={() => setPublishOpen(false)}
         title="Chuẩn bị đăng Podcast thủ công"
       >
-        <div className="space-y-4 text-sm text-[#1F1535]">
-          <div className="p-3 rounded-[12px] bg-[#F4EEF9] text-xs leading-relaxed space-y-1">
-            <p className="font-semibold text-[#622599]">Hướng dẫn đăng lên nền tảng podcast:</p>
+        <div className="space-y-4 text-sm text-[var(--color-ink)]">
+          <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] text-xs leading-relaxed space-y-1">
+            <p className="font-semibold text-[#245C36] dark:text-[#7CD196]">Hướng dẫn đăng lên nền tảng podcast:</p>
             <p>1. Tải tệp MP3 bên dưới về máy (hoặc phối nhạc trước nếu muốn có nhạc nền).</p>
             <p>2. Sao chép tiêu đề và mô tả sẵn sàng để dán vào kênh của bạn.</p>
             <p>3. Mở YouTube Studio hoặc nền tảng bạn quản lý và tải tệp MP3 lên.</p>
@@ -485,7 +485,7 @@ export function ContentDetailSheet({
               href="https://studio.youtube.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[#0054A0] text-white text-sm font-semibold hover:bg-[#004484]"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[#20404A] text-white text-sm font-semibold hover:bg-[#004484]"
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
               Mở YouTube Studio
@@ -494,7 +494,7 @@ export function ContentDetailSheet({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#5A5A5A]">Tiêu đề tập</span>
+              <span className="text-xs font-semibold text-[var(--color-muted)]">Tiêu đề tập</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -506,14 +506,14 @@ export function ContentDetailSheet({
                 Sao chép tiêu đề
               </Button>
             </div>
-            <p className="p-2.5 rounded-[10px] bg-[#FAF8FC] border border-[#999999]/25 text-xs font-medium">
+            <p className="p-2.5 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--color-hairline)] text-xs font-medium">
               {title}
             </p>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#5A5A5A]">Mô tả gợi ý</span>
+              <span className="text-xs font-semibold text-[var(--color-muted)]">Mô tả gợi ý</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -529,7 +529,7 @@ export function ContentDetailSheet({
                 Sao chép mô tả
               </Button>
             </div>
-            <pre className="p-2.5 rounded-[10px] bg-[#FAF8FC] border border-[#999999]/25 text-xs whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">
+            <pre className="p-2.5 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--color-hairline)] text-xs whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">
               {youtubeDescription}
             </pre>
           </div>
@@ -581,11 +581,11 @@ export function ContentDetailSheet({
           </>
         }
       >
-        <div className="space-y-2 text-sm text-[#1F1535]">
+        <div className="space-y-2 text-sm text-[var(--color-ink)]">
           <p>
             Thao tác này chỉ xóa tệp âm thanh Podcast của <strong>{title}</strong>; bài viết và bản thảo văn bản vẫn được giữ nguyên.
           </p>
-          <p className="text-xs text-[#5A5A5A]">
+          <p className="text-xs text-[var(--color-muted)]">
             {freedEstimate
               ? `Dung lượng sẽ được giải phóng: ${formatBytesVi(
                   freedEstimate.cloudBytes
@@ -621,7 +621,7 @@ export function ContentDetailSheet({
           </>
         }
       >
-        <p className="text-sm text-[#1F1535]">
+        <p className="text-sm text-[var(--color-ink)]">
           Bạn có chắc muốn xóa vĩnh viễn <strong>{title}</strong>
           {hasAudio ? ' cùng bản âm thanh Podcast đi kèm' : ''}?
         </p>

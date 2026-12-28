@@ -59,36 +59,55 @@ keyRouter.post('/check', requireAuth, parseGeminiKeys, async (req: GeminiKeyRequ
   }
 
   const targetKey = personalKeys[slotIndex];
-  const checkModel = TEXT_CHAIN[0].model;
+  const ai = new GoogleGenAI({
+    apiKey: targetKey,
+    httpOptions: {
+      headers: { 'User-Agent': 'aistudio-build' },
+    },
+  });
 
-  try {
-    const ai = new GoogleGenAI({
-      apiKey: targetKey,
-      httpOptions: {
-        headers: { 'User-Agent': 'aistudio-build' },
-      },
-    });
-    const result = await ai.models.countTokens({
-      model: checkModel,
-      contents: 'Kiểm tra kết nối API bằng countTokens.',
-    });
+  let lastModel = TEXT_CHAIN[0].model;
+  let lastError: unknown = null;
 
-    res.json({
-      ok: true,
-      status: 'valid',
-      slotIndex,
-      model: checkModel,
-      totalTokens: result.totalTokens ?? 0,
-      message: `Key số ${slotIndex + 1} hợp lệ.`,
-    });
-  } catch (error) {
-    const classified = classifyKeyError(error, targetKey);
-    res.status(200).json({
-      ok: false,
-      status: classified.status,
-      slotIndex,
-      model: checkModel,
-      message: classified.message,
-    });
+  for (const candidate of TEXT_CHAIN) {
+    lastModel = candidate.model;
+    try {
+      const result = await ai.models.countTokens({
+        model: candidate.model,
+        contents: 'Kiểm tra kết nối API bằng countTokens.',
+      });
+
+      res.json({
+        ok: true,
+        status: 'valid',
+        slotIndex,
+        model: candidate.model,
+        totalTokens: result.totalTokens ?? 0,
+        message: `Key số ${slotIndex + 1} hợp lệ.`,
+      });
+      return;
+    } catch (error) {
+      lastError = error;
+      const raw = error instanceof Error ? error.message : String(error);
+      const upper = raw.toUpperCase();
+      const status =
+        typeof error === 'object' && error !== null && 'status' in error
+          ? Number((error as { status?: unknown }).status)
+          : undefined;
+      const isModelNotFound =
+        status === 404 || upper.includes('NOT_FOUND') || /\b404\b/.test(upper);
+      if (!isModelNotFound) {
+        break;
+      }
+    }
   }
+
+  const classified = classifyKeyError(lastError, targetKey);
+  res.status(200).json({
+    ok: false,
+    status: classified.status,
+    slotIndex,
+    model: lastModel,
+    message: classified.message,
+  });
 });

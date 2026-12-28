@@ -4,9 +4,14 @@ import {
   ArrowDownToLine,
   BookOpen,
   Cloud,
+  Headphones,
+  Lightbulb,
   ListMusic,
+  ListTree,
+  PenLine,
   RefreshCw,
   Search,
+  Sparkles,
 } from 'lucide-react';
 import { formatDateVi } from '../../shared/vi.ts';
 import { ContentDetailSheet } from '../components/ContentDetailSheet.tsx';
@@ -19,7 +24,9 @@ import { useOnlineStatus } from '../components/ui/OfflineBanner.tsx';
 import { Segmented } from '../components/ui/Segmented.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { useToast } from '../components/ui/Toast.tsx';
+import { DEFAULT_WORKFLOW_STATE, type WorkflowState } from '../../shared/content.ts';
 import { LIST_PAGE_SIZE } from '../config/app.ts';
+import { WORKFLOW_STATE_META } from '../services/workflowClient.ts';
 import {
   fetchGenresMeta,
   fetchStylesMeta,
@@ -55,6 +62,26 @@ import { markdownToPlainText } from '../utils/shareFormat.ts';
 const GlossaryPage = lazy(() => import('./GlossaryPage.tsx'));
 
 type LibrarySection = 'contents' | 'glossary';
+
+const WORKFLOW_BADGE_STYLE: Record<WorkflowState, string> = {
+  idea: 'bg-[var(--bg-subtle)] text-[var(--color-muted)] border border-[var(--color-hairline)]',
+  outline:
+    'bg-[#E8F0F2] text-[#20404A] dark:bg-[#1E333B] dark:text-[#98C8D4] border border-[#20404A]/15',
+  draft:
+    'bg-[#FDF3DF] text-[#8A5200] dark:text-[#F0B85A] dark:bg-[#3A2B14] dark:text-[#F0B85A] border border-[#8A5200]/25',
+  polished:
+    'bg-[#E4EFE6] text-[#245C36] dark:bg-[#1E3A26] dark:text-[#7CD196] border border-[#245C36]/20',
+  podcastReady:
+    'bg-[#245C36] text-white dark:bg-[#3A8C55] dark:text-white border border-transparent',
+};
+
+function WorkflowStateIcon({ state }: { state: WorkflowState }) {
+  if (state === 'podcastReady') return <Headphones className="w-3 h-3 shrink-0" aria-hidden="true" />;
+  if (state === 'polished') return <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />;
+  if (state === 'draft') return <PenLine className="w-3 h-3 shrink-0" aria-hidden="true" />;
+  if (state === 'outline') return <ListTree className="w-3 h-3 shrink-0" aria-hidden="true" />;
+  return <Lightbulb className="w-3 h-3 shrink-0" aria-hidden="true" />;
+}
 
 export interface LibraryPageProps {
   uid: string;
@@ -300,22 +327,30 @@ export default function LibraryPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-bold text-[#1F1535]">Thư viện</h1>
-          <p className="text-sm text-[#5A5A5A] mt-0.5">
+        <div className="min-w-0">
+          <h1 className="font-article-title text-[26px] font-bold text-[var(--color-ink)] leading-tight">
+            Thư viện
+          </h1>
+          <p className="text-sm text-[var(--color-muted)] mt-1">
             Toàn bộ bài viết, kịch bản, tập Podcast và từ điển Hướng đạo.
           </p>
         </div>
 
-        <Segmented
-          ariaLabel="Chuyển mục Thư viện"
-          value={section}
-          onChange={setSection}
-          options={[
-            { value: 'contents', label: 'Nội dung' },
-            { value: 'glossary', label: 'Thuật ngữ' },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="sm" onClick={onNavigateToWrite}>
+            <Sparkles className="w-4 h-4 text-[#E8B931]" aria-hidden="true" />
+            <span>Tạo bài mới</span>
+          </Button>
+          <Segmented
+            ariaLabel="Chuyển mục Thư viện"
+            value={section}
+            onChange={setSection}
+            options={[
+              { value: 'contents', label: 'Nội dung' },
+              { value: 'glossary', label: 'Thuật ngữ' },
+            ]}
+          />
+        </div>
       </div>
 
       {section === 'glossary' ? (
@@ -368,7 +403,7 @@ export default function LibraryPage({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="relative sm:col-span-1">
                   <Search
-                    className="w-4 h-4 text-[#5A5A5A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -377,7 +412,7 @@ export default function LibraryPage({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Tìm không dấu…"
                     aria-label="Tìm nội dung trong thư viện"
-                    className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-[10px] border border-[#999999]/50 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                    className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-2 focus:outline-[#245C36]"
                   />
                 </div>
 
@@ -385,7 +420,7 @@ export default function LibraryPage({
                   aria-label="Lọc theo thể loại"
                   value={genreFilter}
                   onChange={(e) => setGenreFilter(e.target.value)}
-                  className="min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/50 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="min-h-[44px] px-3 py-2 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 >
                   <option value="all">Mọi thể loại</option>
                   {genres.map((g) => (
@@ -401,14 +436,14 @@ export default function LibraryPage({
                   onChange={(e) =>
                     setSortBy(e.target.value as LibrarySortOrder)
                   }
-                  className="min-h-[44px] px-3 py-2 rounded-[10px] border border-[#999999]/50 bg-white text-[#1F1535] focus:outline-2 focus:outline-[#622599]"
+                  className="min-h-[44px] px-3 py-2 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--bg-card)] text-[var(--color-ink)] focus:outline-2 focus:outline-[#245C36]"
                 >
                   <option value="newest">Sắp xếp: Mới nhất</option>
                   <option value="genre">Sắp xếp: Theo thể loại</option>
                 </select>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A5A5A]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)]">
                 <span>
                   Đang hiển thị {visibleItems.length}/{items.length} mục đã tải
                   {loadedAll ? ' (toàn bộ thư viện)' : ''}
@@ -418,7 +453,7 @@ export default function LibraryPage({
                     type="button"
                     onClick={() => void handleLoadAll()}
                     disabled={!online || loadingAll}
-                    className="min-h-[44px] px-3 py-1 rounded-[8px] font-semibold text-[#622599] hover:bg-[#F4EEF9] disabled:opacity-50 cursor-pointer"
+                    className="min-h-[44px] px-3 py-1 rounded-[10px] font-semibold text-[#245C36] dark:text-[#7CD196] hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
                   >
                     {loadingAll
                       ? 'Đang tải toàn bộ…'
@@ -517,6 +552,9 @@ export default function LibraryPage({
                 const styleLabel = styleNameMap.get(doc.styleId) || '';
                 const excerpt = markdownToPlainText(doc.text || doc.idea || '');
                 const dateStr = doc.updatedAt ? formatDateVi(doc.updatedAt) : '';
+                const wfState: WorkflowState =
+                  doc.workflowState ?? DEFAULT_WORKFLOW_STATE;
+                const wfMeta = WORKFLOW_STATE_META[wfState];
 
                 return (
                   <article
@@ -525,7 +563,7 @@ export default function LibraryPage({
                       setDetailFocusPodcast(false);
                       setSelectedDocId(doc.id);
                     }}
-                    className="card-surface p-3 flex items-stretch gap-3 cursor-pointer hover:ring-2 hover:ring-[#622599]/35 transition-shadow duration-150"
+                    className="card-surface p-3.5 flex items-stretch gap-3 cursor-pointer hover:ring-2 hover:ring-[#245C36]/30 transition-all duration-150"
                   >
                     <ContentPoster
                       doc={doc}
@@ -537,10 +575,10 @@ export default function LibraryPage({
                     />
 
                     {/* Right info area — strict P8-A compliance: info + status icons only, NO action buttons */}
-                    <div className="min-w-0 flex-1 flex flex-col justify-between gap-1.5">
-                      <div className="space-y-1">
+                    <div className="min-w-0 flex-1 flex flex-col justify-between gap-2">
+                      <div className="space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="font-article-title text-[16px] font-bold text-[#1F1535] leading-snug line-clamp-2">
+                          <h2 className="font-article-title text-[17px] font-bold text-[var(--color-ink)] leading-snug line-clamp-2">
                             {title}
                           </h2>
 
@@ -550,7 +588,7 @@ export default function LibraryPage({
                                 <span
                                   title="Đã lưu trên đám mây"
                                   aria-label="Đã lưu trên đám mây"
-                                  className="text-[#2E7527]"
+                                  className="text-[#245C36] dark:text-[#7CD196]"
                                 >
                                   <Cloud className="w-4 h-4" aria-hidden="true" />
                                 </span>
@@ -559,7 +597,7 @@ export default function LibraryPage({
                                 <span
                                   title="Đã lưu trên máy"
                                   aria-label="Đã lưu trên máy"
-                                  className="text-[#622599]"
+                                  className="text-[#8A5200] dark:text-[#F0B85A]"
                                 >
                                   <ArrowDownToLine
                                     className="w-4 h-4"
@@ -572,18 +610,24 @@ export default function LibraryPage({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Chip label={genreLabel} colorIndex={1} />
-                          {styleLabel ? (
-                            <Chip label={styleLabel} colorIndex={2} />
-                          ) : null}
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${WORKFLOW_BADGE_STYLE[wfState]}`}
+                          >
+                            <WorkflowStateIcon state={wfState} />
+                            <span>{wfMeta.shortLabel}</span>
+                          </span>
+                          <span className="text-xs text-[var(--color-muted)]">
+                            {genreLabel}
+                            {styleLabel ? ` · ${styleLabel}` : ''}
+                          </span>
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#5A5A5A] line-clamp-2 leading-relaxed">
+                      <p className="text-[13px] text-[var(--color-muted)] line-clamp-2 leading-relaxed">
                         {excerpt || 'Chưa có nội dung bản thảo.'}
                       </p>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A5A5A]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--color-muted)]">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {dateStr ? <span>{dateStr}</span> : null}
                           {profile?.penName ? (
@@ -592,7 +636,7 @@ export default function LibraryPage({
                         </div>
 
                         {stale ? (
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#8A5200]">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#8A5200] dark:text-[#F0B85A]">
                             <AlertTriangle
                               className="w-3.5 h-3.5 shrink-0"
                               aria-hidden="true"

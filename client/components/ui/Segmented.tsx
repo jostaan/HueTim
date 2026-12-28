@@ -20,7 +20,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F4EEF9] rounded-[12px]"
+      className="inline-flex flex-wrap items-center gap-1 p-1 bg-[var(--bg-subtle)] border border-[var(--color-hairline)] rounded-[14px]"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -31,10 +31,10 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(option.value)}
-            className={`min-h-[44px] px-3.5 py-2 rounded-[10px] text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#622599] cursor-pointer ${
+            className={`min-h-[44px] px-3.5 py-2 rounded-[10px] text-sm font-semibold whitespace-nowrap shrink-0 transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245C36] cursor-pointer ${
               active
-                ? 'bg-[#622599] text-white'
-                : 'text-[#1F1535] hover:bg-white/70'
+                ? 'bg-[#245C36] text-white shadow-xs dark:bg-[#3A8C55]'
+                : 'text-[var(--color-ink)] hover:bg-[var(--bg-card)]/75'
             }`}
           >
             {option.label}
