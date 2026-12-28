@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "Content": {
+      "title": "Content",
+      "description": "Article or podcast script authored by the user.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["article", "podcast"] },
+        "title": { "type": "string", "maxLength": 300 },
+        "idea": { "type": "string", "maxLength": 4000 },
+        "genreId": { "type": "string", "maxLength": 64 },
+        "styleId": { "type": "string", "maxLength": 64 },
+        "stage": { "type": "string", "enum": ["idea", "outline", "draft", "final"] },
+        "outline": { "type": "string", "maxLength": 15000 },
+        "outlineCandidate": { "type": "string", "maxLength": 15000 },
+        "text": { "type": "string", "maxLength": 60000 },
+        "textCandidate": { "type": "string", "maxLength": 60000 },
+        "textUpdatedAt": { "type": "string" },
+        "podcast": { "type": "object" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["kind", "title", "stage", "createdAt", "updatedAt"]
+    },
+    "Job": {
+      "title": "Job",
+      "description": "Server-managed text generation job.",
+      "type": "object",
+      "properties": {
+        "contentId": { "type": "string", "maxLength": 128 },
+        "task": { "type": "string", "enum": ["outline", "draft", "section", "script"] },
+        "status": { "type": "string", "enum": ["running", "done", "error", "interrupted"] },
+        "partialText": { "type": "string", "maxLength": 60000 },
+        "result": { "type": "string", "maxLength": 60000 },
+        "model": { "type": "string", "maxLength": 100 },
+        "lastCheckpointAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["contentId", "task", "status", "createdAt", "updatedAt"]
+    },
+    "AudioMeta": {
+      "title": "AudioMeta",
+      "description": "Owner-scoped podcast audio metadata.",
+      "type": "object",
+      "properties": {
+        "contentId": { "type": "string", "maxLength": 128 },
+        "textHash": { "type": "string", "maxLength": 128 },
+        "model": { "type": "string", "maxLength": 100 },
+        "voiceKey": { "type": "string", "maxLength": 128 },
+        "format": { "type": "string", "enum": ["mp3"] },
+        "sampleRate": { "type": "number" },
+        "kbps": { "type": "number" },
+        "segments": { "type": "array" },
+        "segmentsTotal": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "totalDurationMs": { "type": "number" },
+        "status": { "type": "string", "enum": ["partial", "complete"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "contentId",
+        "textHash",
+        "model",
+        "voiceKey",
+        "format",
+        "sampleRate",
+        "kbps",
+        "segments",
+        "segmentsTotal",
+        "totalBytes",
+        "totalDurationMs",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AudioPart": {
+      "title": "AudioPart",
+      "description": "Owner-scoped chunked MP3 audio payload.",
+      "type": "object",
+      "properties": {
+        "data": { "type": "string" },
+        "seq": { "type": "number" }
+      },
+      "required": ["data", "seq"]
+    },
+    "GlossaryTerm": {
+      "title": "GlossaryTerm",
+      "description": "Vietnamese Scouting terminology entry.",
+      "type": "object",
+      "properties": {
+        "term": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "definition": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "usage": { "type": "string", "maxLength": 1000 },
+        "source": { "type": "string", "maxLength": 200 },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["term", "definition", "verified"]
+    },
+    "Idea": {
+      "title": "Idea",
+      "description": "Saved editorial idea.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "mainMessage": { "type": "string", "maxLength": 1000 },
+        "audience": { "type": "string", "maxLength": 500 },
+        "genreIds": { "type": "array" },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "angle": { "type": "string", "maxLength": 1000 },
+        "topic": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "enum": ["ai", "user"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "source", "createdAt"]
+    },
+    "SettingsProfile": {
+      "title": "SettingsProfile",
+      "description": "Author editorial profile settings.",
+      "type": "object",
+      "properties": {
+        "penName": { "type": "string", "maxLength": 120 },
+        "unit": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 200 },
+        "viewpoint": { "type": "string", "maxLength": 500 },
+        "audience": { "type": "string", "maxLength": 500 },
+        "purpose": { "type": "string", "maxLength": 500 },
+        "tone": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SettingsVoices": {
+      "title": "SettingsVoices",
+      "description": "Podcast voice preset assignments.",
+      "type": "object",
+      "properties": {
+        "presets": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SettingsPronunciation": {
+      "title": "SettingsPronunciation",
+      "description": "TTS pronunciation dictionary.",
+      "type": "object",
+      "properties": {
+        "entries": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SettingsUsage": {
+      "title": "SettingsUsage",
+      "description": "Server-updated cloud audio storage usage.",
+      "type": "object",
+      "properties": {
+        "audioBytes": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["audioBytes"]
+    },
+    "SystemAllowlist": {
+      "title": "SystemAllowlist",
+      "description": "Allowlisted Google account emails.",
+      "type": "object",
+      "properties": {
+        "emails": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["emails"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}/contents/{contentId}": {
+      "schema": { "$ref": "#/entities/Content" },
+      "description": "User articles and podcast scripts."
+    },
+    "/users/{uid}/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Server-managed text generation jobs (read-only for client)."
+    },
+    "/users/{uid}/audio/{audioId}": {
+      "schema": { "$ref": "#/entities/AudioMeta" },
+      "description": "Server-managed podcast audio metadata (read-only for client)."
+    },
+    "/users/{uid}/audio/{audioId}/parts/{partId}": {
+      "schema": { "$ref": "#/entities/AudioPart" },
+      "description": "Server-managed audio chunks (read-only for client)."
+    },
+    "/users/{uid}/glossary/{termId}": {
+      "schema": { "$ref": "#/entities/GlossaryTerm" },
+      "description": "User Scouting glossary terms."
+    },
+    "/users/{uid}/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/Idea" },
+      "description": "User saved article/podcast ideas."
+    },
+    "/users/{uid}/settings/profile": {
+      "schema": { "$ref": "#/entities/SettingsProfile" },
+      "description": "Author personalization profile."
+    },
+    "/users/{uid}/settings/voices": {
+      "schema": { "$ref": "#/entities/SettingsVoices" },
+      "description": "Podcast voice assignments."
+    },
+    "/users/{uid}/settings/pronunciation": {
+      "schema": { "$ref": "#/entities/SettingsPronunciation" },
+      "description": "Podcast pronunciation dictionary."
+    },
+    "/users/{uid}/settings/usage": {
+      "schema": { "$ref": "#/entities/SettingsUsage" },
+      "description": "Cloud audio byte usage (server-only write)."
+    },
+    "/system/allowlist": {
+      "schema": { "$ref": "#/entities/SystemAllowlist" },
+      "description": "System email allowlist (inaccessible to client)."
+    }
+  }
+}

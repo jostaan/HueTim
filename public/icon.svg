@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Tòa soạn HUỆ TÍM">
+  <rect width="180" height="180" rx="36" fill="#622599" />
+  <path
+    d="M90 28c-9 18-16 32-16 48 0 10 5 18 11 23-11-3-22-12-27-23-7 13-4 32 10 42 7 5 15 7 22 7v16H73v11h34v-11H90v-16c7 0 15-2 22-7 14-10 17-29 10-42-5 11-16 20-27 23 6-5 11-13 11-23 0-16-7-30-16-48z"
+    fill="#FCD116"
+  />
+  <rect x="64" y="132" width="52" height="8" rx="4" fill="#FFFFFF" />
+</svg>

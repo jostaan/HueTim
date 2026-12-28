@@ -1,0 +1,309 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string;
+    }
+
+    function allowed() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/system/allowlist)
+          ? request.auth.token.email.lower() in get(/databases/$(database)/documents/system/allowlist).data.emails
+          : request.auth.token.email.lower() in ['jostaan@gmail.com', 'hdsnonnuoc@gmail.com']
+      );
+    }
+
+    function isOwner(uid) {
+      return isValidId(uid) && allowed() && request.auth.uid == uid;
+    }
+
+    function isOwnerForList(uid) {
+      return allowed() && request.auth.uid == uid;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidContent(data) {
+      return data.keys().hasAll(['kind', 'title', 'stage', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'kind', 'title', 'idea', 'genreId', 'styleId', 'stage',
+          'outline', 'outlineCandidate', 'text', 'textCandidate',
+          'textUpdatedAt', 'podcast', 'createdAt', 'updatedAt'
+        ]) &&
+        data.kind in ['article', 'podcast'] &&
+        data.title is string && data.title.size() <= 300 &&
+        isOptionalString(data, 'idea', 4000) &&
+        isOptionalString(data, 'genreId', 64) &&
+        isOptionalString(data, 'styleId', 64) &&
+        data.stage in ['idea', 'outline', 'draft', 'final'] &&
+        isOptionalString(data, 'outline', 15000) &&
+        isOptionalString(data, 'outlineCandidate', 15000) &&
+        isOptionalString(data, 'text', 60000) &&
+        isOptionalString(data, 'textCandidate', 60000) &&
+        (!('textUpdatedAt' in data) || data.textUpdatedAt is timestamp) &&
+        (!('podcast' in data) || (data.podcast is map && data.podcast.keys().hasOnly(['voicePresetId', 'audioId', 'audioTextAt', 'lastVoicedAt']))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGlossaryTerm(data) {
+      return data.keys().hasAll(['term', 'definition', 'verified', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['term', 'definition', 'usage', 'source', 'verified', 'createdAt', 'updatedAt']) &&
+        data.term is string && data.term.size() >= 1 && data.term.size() <= 200 &&
+        data.definition is string && data.definition.size() >= 1 && data.definition.size() <= 2000 &&
+        isOptionalString(data, 'usage', 1000) &&
+        isOptionalString(data, 'source', 200) &&
+        data.verified is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIdea(data) {
+      return data.keys().hasAll(['title', 'source', 'createdAt']) &&
+        data.keys().hasOnly([
+          'title', 'description', 'mainMessage', 'audience',
+          'genreIds', 'groupId', 'angle', 'topic', 'source', 'createdAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        isOptionalString(data, 'description', 4000) &&
+        isOptionalString(data, 'mainMessage', 1000) &&
+        isOptionalString(data, 'audience', 500) &&
+        (!('genreIds' in data) || (data.genreIds is list && data.genreIds.size() <= 10 && (data.genreIds.size() == 0 || data.genreIds[0] is string))) &&
+        isOptionalString(data, 'groupId', 128) &&
+        isOptionalString(data, 'angle', 1000) &&
+        isOptionalString(data, 'topic', 500) &&
+        data.source in ['ai', 'user'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly([
+          'penName', 'unit', 'role', 'viewpoint',
+          'audience', 'purpose', 'tone', 'updatedAt'
+        ]) &&
+        isOptionalString(data, 'penName', 120) &&
+        isOptionalString(data, 'unit', 200) &&
+        isOptionalString(data, 'role', 200) &&
+        isOptionalString(data, 'viewpoint', 500) &&
+        isOptionalString(data, 'audience', 500) &&
+        isOptionalString(data, 'purpose', 500) &&
+        isOptionalString(data, 'tone', 500) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVoices(data) {
+      return data.keys().hasAll(['presets', 'updatedAt']) &&
+        data.keys().hasOnly(['presets', 'updatedAt']) &&
+        data.presets is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPronunciation(data) {
+      return data.keys().hasAll(['entries', 'updatedAt']) &&
+        data.keys().hasOnly(['entries', 'updatedAt']) &&
+        data.entries is list && data.entries.size() <= 200 &&
+        (data.entries.size() == 0 || data.entries[0] is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAudioMeta(data) {
+      return data.keys().hasAll([
+          'contentId', 'textHash', 'model', 'voiceKey',
+          'format', 'sampleRate', 'kbps', 'segments',
+          'segmentsTotal', 'totalBytes', 'totalDurationMs',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'contentId', 'textHash', 'model', 'voiceKey',
+          'format', 'sampleRate', 'kbps', 'segments',
+          'segmentsTotal', 'totalBytes', 'totalDurationMs',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 128 &&
+        data.textHash is string && data.textHash.size() >= 16 && data.textHash.size() <= 128 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.voiceKey is string && data.voiceKey.size() >= 1 && data.voiceKey.size() <= 128 &&
+        data.format == 'mp3' &&
+        data.sampleRate == 24000 &&
+        data.kbps == 48 &&
+        data.segments is list && data.segments.size() <= 200 &&
+        data.segmentsTotal is int && data.segmentsTotal >= 1 && data.segmentsTotal <= 200 &&
+        data.totalBytes is int && data.totalBytes >= 0 && data.totalBytes <= 629145600 &&
+        data.totalDurationMs is int && data.totalDurationMs >= 0 &&
+        data.status in ['partial', 'complete'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAudioPart(data) {
+      return data.keys().hasAll(['data', 'seq']) &&
+        data.keys().hasOnly(['data', 'seq']) &&
+        data.data is bytes &&
+        data.data.size() > 0 &&
+        data.data.size() <= 700000 &&
+        data.seq is int && data.seq >= 0 && data.seq < 1000;
+    }
+
+    function isValidUsage(data) {
+      return data.keys().hasAll(['audioBytes', 'updatedAt']) &&
+        data.keys().hasOnly(['audioBytes', 'updatedAt']) &&
+        data.audioBytes is int &&
+        data.audioBytes >= 0 &&
+        data.audioBytes <= 629145600 &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection health check doc (read-only)
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // System collection: completely locked from client
+    match /system/{docId} {
+      allow read, write: if false;
+    }
+
+    // User-owned workspace
+    match /users/{uid}/contents/{contentId} {
+      allow get: if isOwner(uid) && isValidId(contentId);
+      allow list: if isOwnerForList(uid);
+      allow create: if isOwner(uid) && isValidId(contentId) &&
+        isValidContent(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(uid) && isValidId(contentId) &&
+        isValidContent(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind', 'title', 'idea', 'genreId', 'styleId', 'stage',
+          'outline', 'outlineCandidate', 'text', 'textCandidate',
+          'textUpdatedAt', 'podcast', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(contentId);
+    }
+
+    // Server-only writes: jobs, audio, audio parts, usage
+    match /users/{uid}/jobs/{jobId} {
+      allow get: if isOwner(uid) && isValidId(jobId);
+      allow list: if isOwnerForList(uid);
+      allow write: if false;
+    }
+
+    // Owner-scoped audio store (Option A on Starter Tier: validated client SDK writes)
+    match /users/{uid}/audio/{audioId} {
+      allow get: if isOwner(uid) && isValidId(audioId);
+      allow list: if isOwnerForList(uid);
+      allow create: if isOwner(uid) && isValidId(audioId) &&
+        isValidAudioMeta(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(uid) && isValidId(audioId) &&
+        isValidAudioMeta(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isOwner(uid) && isValidId(audioId);
+
+      match /parts/{partId} {
+        allow get: if isOwner(uid) && isValidId(audioId) && isValidId(partId);
+        allow list: if isOwnerForList(uid) && isValidId(audioId);
+        allow create, update: if isOwner(uid) && isValidId(audioId) && isValidId(partId) &&
+          isValidAudioPart(incoming());
+        allow delete: if isOwner(uid) && isValidId(audioId) && isValidId(partId);
+      }
+    }
+
+    match /users/{uid}/glossary/{termId} {
+      allow get: if isOwner(uid) && isValidId(termId);
+      allow list: if isOwnerForList(uid);
+      allow create: if isOwner(uid) && isValidId(termId) &&
+        isValidGlossaryTerm(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(uid) && isValidId(termId) &&
+        isValidGlossaryTerm(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'term', 'definition', 'usage', 'source', 'verified', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(termId);
+    }
+
+    match /users/{uid}/ideas/{ideaId} {
+      allow get: if isOwner(uid) && isValidId(ideaId);
+      allow list: if isOwnerForList(uid);
+      allow create: if isOwner(uid) && isValidId(ideaId) &&
+        isValidIdea(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isOwner(uid) && isValidId(ideaId) &&
+        isValidIdea(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'mainMessage', 'audience',
+          'genreIds', 'groupId', 'angle', 'topic', 'source'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(ideaId);
+    }
+
+    match /users/{uid}/settings/profile {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+        isValidProfile(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/settings/voices {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+        isValidVoices(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/settings/pronunciation {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+        isValidPronunciation(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/settings/usage {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+        isValidUsage(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

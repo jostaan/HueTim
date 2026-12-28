@@ -1,0 +1,6 @@
+{
+  "name": "Tòa soạn HUỆ TÍM",
+  "description": "Công cụ viết báo và làm podcast cho Hướng đạo Việt Nam.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
